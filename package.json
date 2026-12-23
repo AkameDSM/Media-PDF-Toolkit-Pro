@@ -1,0 +1,21 @@
+{
+  "name": "media-pdf-toolkit-pro",
+  "version": "1.0.0",
+  "description": "Media & PDF Toolkit Pro con ChromaLab integrato",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win"
+  },
+  "build": {
+    "appId": "com.mediapdf.toolkit",
+    "productName": "Media & PDF Toolkit Pro",
+    "win": {
+      "target": "portable"
+    }
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3"
+  }
+}
