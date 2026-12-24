@@ -1,41 +1,41 @@
 name: Build Windows EXE
 
 on:
-push:
-branches: [ main ]
-tags: [ 'v*' ]
-workflow_dispatch:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
 
 permissions:
-contents: write
+  contents: write
 
 jobs:
-build:
-runs-on: windows-latest
-steps:
-- name: Checkout repository
-uses: actions/checkout@v4
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-  - name: Setup Node.js
-    uses: actions/setup-node@v4
-    with:
-      node-version: 20
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
 
-  - name: Install dependencies
-    run: npm install
+      - name: Install dependencies
+        run: npm install
 
-  - name: Build portable EXE
-    run: npx electron-builder --win --publish never
+      - name: Build portable EXE
+        run: npx electron-builder --win --publish never
 
-  - name: Upload EXE artifact
-    uses: actions/upload-artifact@v4
-    with:
-      name: Media-PDF-Toolkit-Pro-EXE
-      path: dist/*.exe
+      - name: Upload EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Media-PDF-Toolkit-Pro-EXE
+          path: dist/*.exe
 
-  - name: Publish GitHub Release
-    if: startsWith(github.ref, 'refs/tags/v')
-    uses: softprops/action-gh-release@v2
-    with:
-      files: dist/*.exe
-      generate_release_notes: true
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.exe
+          generate_release_notes: true
