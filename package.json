@@ -10,6 +10,11 @@
   "build": {
     "appId": "com.mediapdf.toolkit",
     "productName": "Media & PDF Toolkit Pro",
+    "files": [
+      "main.js",
+      "index.html",
+      "ChromaLab.html"
+    ],
     "win": {
       "target": "portable"
     }
