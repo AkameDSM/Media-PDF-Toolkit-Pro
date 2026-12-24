@@ -1,44 +1,51 @@
 # Media & PDF Toolkit Pro
 
-A 100% local, privacy-focused desktop & web suite for editing PDFs, converting Office documents, editing multi-track Audio/Video, and mixing acrylic colors in 3D with **ChromaLab**.
+A 100% local, privacy-focused desktop & web suite for editing PDFs, editing multi-track Audio/Video, extracting audio, and mixing acrylic colors in 3D with **ChromaLab 3D**.
 
 Everything runs directly in your browser or Electron desktop window—**no files are ever uploaded to external servers**.
 
 ---
 
+## Download (Windows `.exe`)
+
+You can download the ready-to-use portable Windows app without installing Node.js:
+
+1. Go to the **Releases** section on the right side of this GitHub repository (or click **Latest Release**).
+2. Download the **`.exe`** file attached under **Assets**.
+3. Double-click to run it.
+
+> **Note about Windows SmartScreen:** Because this is a free, unsigned open-source app, Windows may show a blue *"Windows protected your PC"* popup on the first launch. Click **More info** → **Run anyway**.
+
+---
+
 ## Features
 
-### PDF Tools (Base)
-- **PDF → Images**: Convert pages to PNG, JPEG, or WebP (1x, 1.5x, 2x quality) and download individually or as a ZIP.
-- **Images → PDF**: Combine multiple images into a single PDF document.
-- **Merge PDF**: Join two or more PDF files in order.
-- **Split PDF**: Extract specific page ranges (e.g. `1-3, 5`) or split every *N* pages into a ZIP archive.
-- **Reorder & Rotate**: Drag-and-drop page thumbnails to reorder, rotate (`↻`), or delete pages before saving.
-
-### PDF Tools (Advanced)
-- **Number Pages**: Add automatic page numbers (bottom-center, bottom-right, or top-right).
-- **Watermark**: Stamp diagonal, semi-transparent text across every page.
-- **Extract Text**: Pull readable text from any PDF with one-click copy.
-- **Edit Metadata**: Update Title, Author, and Subject fields.
-- **Grayscale / Compress**: Convert PDFs to grayscale and re-encode pages to reduce file size.
-
-### Office Conversion
-- **Word → PDF**: Preview `.docx` files and export them directly to PDF.
-- **PDF → Word**: Extract PDF text into a downloadable `.docx` file.
-
 ### Video & Audio
-- **Video → Audio (WAV)**: Extract the audio track from video files as WAV.
-- **Multi-Track Audio/Video Editor**:
-  - Wide workspace with live video preview synced to the playhead.
-  - Dynamic **Video (`V1`, `V2`, ...)** and **Audio (`A1`, `A2`, ...)** lanes with independent **Show/Hide**, **Mute (`M`)**, and **Solo (`S`)** controls.
-  - Drag clips horizontally in time or vertically between compatible lanes.
-  - Real-time waveform rendering inside each audio clip.
-  - **Split at playhead (`✂ Taglia`)**, **Undo (`↩`) / Redo (`↪`)**, and **Zoom** with horizontal scrolling.
-  - Keyboard shortcuts: `Space` (Play/Pause), `Delete` / `Backspace` (remove selected clip).
-  - Audio effects: **Volume (0–300%)**, **Fade In / Fade Out**, **Playback Speed (0.5x–2x)**, and **Export WAV**.
+* **Multi-Track Audio/Video Editor**:
+  * Filmora-style workspace with live preview monitor synced to the playhead.
+  * Click directly on **`Senza titolo`** in the header to rename your project (used automatically when exporting).
+  * Collapsible sidebar (**`☰`**) that hides completely to maximize editing space.
+  * Dynamic **Video (`V1`, `V2`, ...)** and **Audio (`A1`, `A2`, ...)** lanes with independent **Show/Hide**, **Mute (`M`)**, **Solo (`S`)**, and **Delete Row (`✕`)** controls.
+  * Drag clips horizontally in time or vertically between compatible lanes, with **Snapping (`🧲`)**, trim handles, **Split at playhead (`✂ Taglia`)**, **Undo (`↩`) / Redo (`↪`)**, and mouse-wheel **Zoom**.
+  * Text/title overlays, Fade In/Out, Master Volume, Fullscreen preview, and **Export WebM**.
+  * Keyboard shortcuts: `Space` (Play/Pause), `Delete` / `Backspace` (remove selected clip).
+* **Video → Audio (WAV)**: Extract audio tracks from video files locally.
+
+### PDF Base
+* **Merge PDF (`Unisci PDF`)**: Drag-and-drop multiple PDFs into a **visual square thumbnail grid** with numbered badges (`1`, `2`, `3`...), remove buttons (`✕`), and drag-and-drop reordering.
+* **Split PDF (`Dividi PDF`)**: Extract specific page ranges (e.g. `1-3, 5`).
+* **PDF → Images**: Convert pages to PNG and download as a ZIP archive.
+* **Images → PDF**: Combine multiple images into a single PDF document.
+
+### PDF Advanced
+* **Number Pages (`Numera Pagine`)**: Add automatic page numbers with live preview.
+* **Watermark (`Filigrana`)**: Stamp diagonal, semi-transparent text across every page with live preview.
+* **Extract Text / OCR**: Pull selectable text or run local OCR on scanned PDFs with Tesseract.js.
+* **Sign / Stamp (`Firma / Timbro`)**: Large PDF reader-style preview with **`◀` / `▶`** page navigation arrows, click-to-place signature positioning, resizable width, and **multiple signatures** across different pages.
+* **Protect & Clean (`Proteggi & Pulisci`)**: Automatically remove blank pages from PDFs.
 
 ### Extra
-- **ChromaLab**: Built-in WebGL2 3D acrylic paint mixer powered by Kubelka-Munk color mixing, seasonal palettes, auto-mix, and a persistent Swatch Book.
+* **ChromaLab 3D**: Integrated WebGL2 3D acrylic paint mixer powered by Kubelka-Munk color mixing.
 
 ---
 
@@ -49,7 +56,8 @@ Media-PDF-Toolkit-Pro/
 ├── .github/
 │   └── workflows/
 │       └── build.yml      # GitHub Actions workflow to build Windows EXE
-├── index.html             # Rename pdf-toolkit.html to index.html
+├── index.html             # Main app (rename pdf-toolkit.html to index.html)
+├── ChromaLab.html         # ChromaLab 3D app (must be next to index.html)
 ├── main.js                # Electron main process
 ├── package.json           # Electron & electron-builder config
 └── README.md
@@ -59,12 +67,10 @@ Media-PDF-Toolkit-Pro/
 
 ## Build the Windows `.exe` via GitHub Actions
 
-1. Make sure `pdf-toolkit.html` is renamed to **`index.html`** and placed in the root of your repository alongside `package.json` and `main.js`.
+1. Make sure `pdf-toolkit.html` is renamed to **`index.html`** and placed in the root of your repository alongside `ChromaLab.html`, `package.json`, and `main.js`.
 2. Ensure the workflow file is located at **`.github/workflows/build.yml`**.
 3. Push your changes to the `main` branch (or trigger the workflow manually from the **Actions** tab).
-4. Once **Build Windows EXE** completes with a green checkmark, open the run and download **`Media-PDF-Toolkit-Pro-EXE`** from the **Artifacts** section.
-
----
+4. Once **Build Windows EXE** finishes with a green checkmark, open the run and download **`Media-PDF-Toolkit-Pro-EXE`** from **Artifacts**.
 
 ## Run Locally (Optional)
 
