@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ChromaLab — Acrylic 3D Paint Mixer (KM 3D · Responsive)</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --surface: #131720;
+      --surface-2: #1b2130;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #eef1f7;
+      --muted: #98a2b5;
+      --accent: #7c6cff;
+      --ok: #22c55e;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--text);
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    /* ---------- MOBILE BASE (< 860px): compact single-column ---------- */
+    .app {
+      max-width: 520px;
+      height: 100dvh;
+      margin: 0 auto;
+      padding: 8px 10px 10px;
+      display: grid;
+      grid-template-columns: 1fr;
+      grid-template-rows: auto auto auto minmax(160px, 1fr) auto auto auto auto auto;
+      grid-template-areas:
+        "header"
+        "filter"
+        "target"
+        "canvas"
+        "status"
+        "dose"
+        "palette"
+        "actions"
+        "done";
+      gap: 7px;
+      overflow: hidden;
+    }
+
+    .area-header  { grid-area: header; }
+    .area-filter  { grid-area: filter; }
+    .area-target  { grid-area: target; }
+    .area-canvas  { grid-area: canvas; }
+    .area-status  { grid-area: status; }
+    .area-dose    { grid-area: dose; }
+    .area-palette { grid-area: palette; }
+    .area-actions { grid-area: actions; }
+    .area-done    { grid-area: done; }
+
+    header { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .brand { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.02em; }
+    .brand span { font-size: 0.62rem; font-weight: 700; color: var(--accent); margin-left: 4px; letter-spacing: 0.06em; }
+    .header-actions { display: flex; gap: 6px; }
+
+    button, select, input[type="color"] {
+      font: inherit; color: inherit;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    button:active { transform: scale(0.97); }
+    button.primary { background: linear-gradient(135deg, var(--accent), #5b4df5); border-color: transparent; font-weight: 600; }
+    button.shake-btn { background: linear-gradient(135deg, #0ea5e9, #6366f1); border-color: transparent; font-weight: 600; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.pulse-saved { border-color: var(--ok); box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25); }
+
+    .filter-row { display: flex; gap: 6px; align-items: center; }
+    .filter-row select { flex: 1; min-width: 100px; padding: 5px 8px; }
+    .filter-row input[type="color"] { width: 36px; height: 32px; padding: 2px; }
+    .filter-row button { padding: 5px 10px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 10px;
+    }
+
+    .target-card { display: grid; grid-template-columns: 48px 1fr; gap: 10px; align-items: center; }
+    .swatch {
+      width: 48px; height: 48px; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.16);
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.25);
+    }
+    .target-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .eyebrow { font-size: 0.62rem; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; }
+    .target-name { font-size: 1.05rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+    .pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      padding: 0;
+      overflow: hidden;
+      background: #131720;
+      min-height: 160px;
+      transition: background 0.2s ease;
+    }
+    .canvas-wrap.light-bg { background: #f4f3ef; }
+    canvas#glCanvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+
+    .status-line {
+      min-height: 14px; font-size: 0.68rem; color: var(--muted);
+      display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 0 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .section-label {
+      display: none;
+      font-size: 0.65rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .dose-bar { padding: 6px; }
+    .dose-presets { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+    .dose-btn { padding: 7px 2px; font-size: 0.78rem; text-align: center; font-variant-numeric: tabular-nums; }
+    .dose-btn.active { background: var(--accent); border-color: transparent; color: #fff; font-weight: 700; }
+
+    .palette-card { padding: 8px; }
+    .palette { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    .well {
+      position: relative; width: 48px; height: 48px; border-radius: 50%;
+      margin: 0 auto;
+      border: 2px solid rgba(255,255,255,0.14); padding: 0; overflow: visible;
+      box-shadow:
+        inset -5px -6px 10px rgba(0,0,0,0.45),
+        inset 4px 5px 8px rgba(255,255,255,0.24),
+        0 4px 10px rgba(0,0,0,0.38);
+      display: flex; align-items: center; justify-content: center;
+      transition: transform 0.1s ease;
+    }
+    .well::after {
+      content: ""; width: 34%; height: 34%; border-radius: 50%;
+      background: rgba(0,0,0,0.22);
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.45);
+      pointer-events: none;
+    }
+    .well:active { transform: scale(0.92); }
+    .well-badge {
+      position: absolute; bottom: -3px; right: -4px; z-index: 2;
+      background: #0b0d12; color: #fff; border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 999px; padding: 0 5px; font-size: 0.65rem; font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .actions { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; }
+    .actions button { padding: 8px 10px; }
+    #doneBtn { padding: 9px; font-size: 0.92rem; }
+
+    /* ---------- DESKTOP (≥ 860px): two-column workspace ---------- */
+    @media (min-width: 860px) {
+      :root { --radius: 16px; }
+      .app {
+        max-width: 1480px;
+        width: 100%;
+        padding: 16px;
+        grid-template-columns: minmax(0, 1fr) 380px;
+        grid-template-rows: auto auto auto auto minmax(220px, 1fr) auto auto auto;
+        grid-template-areas:
+          "canvas header"
+          "canvas filter"
+          "canvas target"
+          "canvas dose"
+          "canvas palette"
+          "canvas actions"
+          "status done"
+          "status done";
+        gap: 10px 16px;
+      }
+
+      .brand { font-size: 1.2rem; }
+      .brand span { font-size: 0.65rem; }
+      button, select, input[type="color"] { padding: 8px 11px; font-size: 0.84rem; }
+      .filter-row { gap: 8px; }
+      .filter-row select { padding: 7px 10px; }
+      .filter-row input[type="color"] { width: 42px; height: 36px; }
+      .card { padding: 12px 14px; }
+      .section-label { display: block; }
+
+      .target-card { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+      .swatch {
+        width: 100%; height: 92px; border-radius: 12px;
+        box-shadow: inset 0 0 0 1px rgba(0,0,0,0.22), 0 6px 18px rgba(0,0,0,0.25);
+      }
+      .target-name { font-size: 1.25rem; }
+      .pill { padding: 4px 10px; font-size: 0.74rem; }
+
+      .canvas-wrap { min-height: 0; height: 100%; }
+      .status-line { font-size: 0.76rem; padding: 2px 4px; }
+
+      .dose-bar { padding: 12px; }
+      .dose-presets { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .dose-btn { padding: 10px 6px; font-size: 0.86rem; }
+
+      .palette-card {
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        min-height: 220px;
+      }
+      .palette {
+        flex: 1 1 auto;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: repeat(5, minmax(0, 1fr));
+        gap: 8px;
+        width: 100%;
+        height: 100%;
+      }
+      .well {
+        width: 100%;
+        height: 100%;
+        min-height: 44px;
+        border-radius: 14px;
+        margin: 0;
+        border: 2px solid rgba(255,255,255,0.16);
+      }
+      .well::after { width: 24px; height: 24px; }
+      .well-badge { bottom: 5px; right: 6px; background: rgba(11, 13, 18, 0.9); padding: 1px 6px; font-size: 0.68rem; }
+
+      .actions { grid-template-columns: 1fr 1fr; gap: 8px; }
+      .actions .shake-btn { grid-column: 1 / -1; order: -1; padding: 12px; font-size: 0.92rem; }
+      #doneBtn { padding: 13px; font-size: 1rem; height: 100%; }
+    }
+
+    dialog {
+      background: var(--surface); color: var(--text);
+      border: 1px solid var(--border); border-radius: 16px;
+      max-width: 440px; width: calc(100% - 24px); padding: 14px;
+    }
+    dialog::backdrop { background: rgba(0,0,0,0.68); }
+    .result-header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+    .result-score { font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .side-by-side { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .compare-box {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .compare-swatch { height: 76px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.16); }
+    .compare-label { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; }
+    .result-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .swatch-list { display: grid; gap: 8px; max-height: 55dvh; overflow: auto; margin: 10px 0 0; }
+    .swatch-item {
+      display: grid; grid-template-columns: 38px 1fr auto; gap: 10px; align-items: center;
+      background: var(--surface-2); padding: 7px; border-radius: 10px; font-size: 0.82rem;
+    }
+    .swatch-mini { width: 38px; height: 38px; border-radius: 7px; }
+    .shake-anim { animation: shake 0.45s ease; }
+    @keyframes shake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-5px, 2px); }
+      40% { transform: translate(5px, -2px); }
+      60% { transform: translate(-4px, -2px); }
+      80% { transform: translate(4px, 2px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="area-header">
+      <div class="brand">ChromaLab <span>KM 3D</span></div>
+      <div class="header-actions">
+        <button id="bgToggleBtn" title="Toggle dark/light canvas">🌙</button>
+        <button id="swatchBookBtn">Book</button>
+        <button id="shuffleBtn">Shuffle</button>
+      </div>
+    </header>
+
+    <div class="filter-row area-filter">
+      <select id="seasonSelect" aria-label="Season palette">
+        <option value="All">All Seasons</option>
+        <option value="Spring">Spring</option>
+        <option value="Summer">Summer</option>
+        <option value="Autumn">Autumn</option>
+        <option value="Winter">Winter</option>
+      </select>
+      <input type="color" id="customColorInput" value="#4a9e7c" title="Pick a target color" />
+      <button id="pickColorBtn">Pick</button>
+    </div>
+
+    <section class="card target-card area-target">
+      <div class="swatch" id="targetSwatch"></div>
+      <div class="target-meta">
+        <div>
+          <div class="eyebrow">Make this color</div>
+          <div class="target-name" id="targetName">#000000</div>
+        </div>
+        <span class="pill" id="bestScore">Best —</span>
+      </div>
+    </section>
+
+    <section class="card canvas-wrap area-canvas" id="canvasCard">
+      <canvas id="glCanvas"></canvas>
+    </section>
+
+    <div class="status-line area-status">
+      <span>Drag · Shake</span>
+      <span id="rtFormatBadge">RT: —</span>
+      <span id="pixelDriftBadge">Canvas: —</span>
+      <span id="lastSavedText"></span>
+    </div>
+
+    <section class="card dose-bar area-dose">
+      <div class="section-label">Dose per tap</div>
+      <div class="dose-presets" id="dosePresets"></div>
+    </section>
+
+    <section class="card palette-card area-palette">
+      <div class="section-label">Pigments</div>
+      <div class="palette" id="palette"></div>
+    </section>
+
+    <section class="actions area-actions">
+      <button id="clearBtn" title="Clear canvas">🗑 Clear</button>
+      <button class="shake-btn" id="shakeBtn">Shake / Auto-Mix</button>
+      <button id="tossHalfBtn">Toss half</button>
+    </section>
+
+    <button class="primary area-done" id="doneBtn" disabled>Done!</button>
+  </div>
+
+  <dialog id="resultDialog">
+    <div class="result-header">
+      <span class="eyebrow">Result</span>
+      <span class="result-score" id="resultScore">0% match</span>
+    </div>
+    <div class="side-by-side">
+      <div class="compare-box">
+        <div class="compare-swatch" id="resultTargetSwatch"></div>
+        <div class="compare-label">
+          <span>Target</span>
+          <span class="pill" id="resultTargetHex">#000000</span>
+        </div>
+      </div>
+      <div class="compare-box">
+        <div class="compare-swatch" id="resultMixedSwatch"></div>
+        <div class="compare-label">
+          <span>Recipe / Mix</span>
+          <span class="pill" id="resultMixedHex">#000000</span>
+        </div>
+      </div>
+    </div>
+    <div class="result-actions">
+      <button id="keepTweakingBtn">Keep Tweaking</button>
+      <button class="primary" id="nextColorBtn">Next →</button>
+    </div>
+  </dialog>
+
+  <dialog id="bookDialog">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong>Swatch Book</strong>
+      <button id="closeBookBtn">✕</button>
+    </div>
+    <div class="swatch-list" id="swatchList"></div>
+  </dialog>
+
+  <script>
+    const PALETTES = {
+      All: ["#1E56C8","#F5D90A","#E3262E","#2DA37A","#C8237D","#C8963E","#5D1B22","#C99A9E","#F2F4F7","#14161A"],
+      Spring: ["#E58A7B","#F5D90A","#57B81A","#17A589","#1F78E5","#7E3AF2","#EC4899","#F4F6F8","#C69C49","#191C22"],
+      Summer: ["#C6D46B","#569E82","#8BBCE0","#5B7EC4","#8D5B9C","#C44D7D","#B28A8E","#F1F3F5","#2B3445","#D6A87C"],
+      Autumn: ["#B67D38","#3B7A57","#9E3B24","#C86D2D","#6E473B","#8C5A2B","#D4A359","#EFECE6","#1F1D1B","#4A5D4E"],
+      Winter: ["#D41F2C","#F3E500","#22A65A","#0B6E4F","#0E76A8","#6D28D9","#D9169B","#F8FAFC","#0B0D10","#334155"]
+    };
+
+    const DOSES = [0.25, 0.5, 1, 1.5, 2, 3];
+    const STORAGE_KEY = "chromalab_book_km_v1";
+    const BG_KEY = "chromalab_dark_bg";
+
+    function hexToRgb(hex) {
+      const n = parseInt(hex.replace("#", ""), 16);
+      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+    }
+    function rgbToHex(r, g, b) {
+      return `#${[r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+    }
+    function srgbToLin(c) {
+      const x = c / 255;
+      return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+    }
+    function linToSrgb(c) {
+      const x = Math.max(0, Math.min(1, c));
+      return Math.round((x <= 0.0031308 ? x * 12.92 : 1.055 * Math.pow(x, 1 / 2.4) - 0.055) * 255);
+    }
+    function ksFromLin(c) {
+      const r = Math.max(0.015, Math.min(0.985, c));
+      return ((1 - r) * (1 - r)) / (2 * r);
+    }
+    function linFromKs(ks) {
+      const x = Math.max(0, ks);
+      const r = 1 + x - Math.sqrt(x * x + 2 * x);
+      return Math.max(0, Math.min(1, r));
+    }
+
+    function pigmentStrength(rl, gl, bl, lum, sat) {
+      if (sat < 0.14 && lum > 0.72) return 0.45;
+      if (sat < 0.25 && lum < 0.06) return 0.55;
+      const blueDominance = Math.max(0, bl - Math.max(rl, gl));
+      return 1 / (1 + blueDominance * 2.2);
+    }
+
+    function mixHexWeights(entries) {
+      let rKs = 0, gKs = 0, bKs = 0;
+      let chromaMass = 0, whiteMass = 0, blackMass = 0;
+      let whiteLin = [0.95, 0.96, 0.97];
+      let blackLin = [0.02, 0.02, 0.02];
+
+      const weighted = entries.map(({ hex, amount }) => {
+        const rawW = Math.max(0.05, amount);
+        const { r, g, b } = hexToRgb(hex);
+        const rl = srgbToLin(r), gl = srgbToLin(g), bl = srgbToLin(b);
+        const maxC = Math.max(rl, gl, bl);
+        const minC = Math.min(rl, gl, bl);
+        const sat = maxC > 0 ? (maxC - minC) / maxC : 0;
+        const lum = 0.2126 * rl + 0.7152 * gl + 0.0722 * bl;
+        const effW = rawW * pigmentStrength(rl, gl, bl, lum, sat);
+        return { hex, rawW, effW, rl, gl, bl, sat, lum };
+      });
+
+      const totalRaw = weighted.reduce((acc, item) => acc + item.rawW, 0) || 1;
+
+      for (const item of weighted) {
+        if (item.sat < 0.14 && item.lum > 0.72) {
+          whiteMass += item.effW;
+          whiteLin = [item.rl, item.gl, item.bl];
+        } else if (item.sat < 0.25 && item.lum < 0.06) {
+          blackMass += item.effW;
+          blackLin = [item.rl, item.gl, item.bl];
+        } else {
+          rKs += ksFromLin(item.rl) * item.effW;
+          gKs += ksFromLin(item.gl) * item.effW;
+          bKs += ksFromLin(item.bl) * item.effW;
+          chromaMass += item.effW;
+        }
+      }
+
+      let rL = 0.5, gL = 0.5, bL = 0.5;
+      if (chromaMass > 0) {
+        rL = linFromKs(rKs / chromaMass);
+        gL = linFromKs(gKs / chromaMass);
+        bL = linFromKs(bKs / chromaMass);
+      } else if (whiteMass > 0 && blackMass === 0) {
+        return rgbToHex(linToSrgb(whiteLin[0]), linToSrgb(whiteLin[1]), linToSrgb(whiteLin[2]));
+      } else if (blackMass > 0 && whiteMass === 0) {
+        return rgbToHex(linToSrgb(blackLin[0]), linToSrgb(blackLin[1]), linToSrgb(blackLin[2]));
+      }
+
+      const dominantChroma = weighted
+        .filter(item => !(item.sat < 0.14 && item.lum > 0.72) && !(item.sat < 0.25 && item.lum < 0.06))
+        .sort((a, b) => b.rawW - a.rawW)[0];
+      if (dominantChroma) {
+        const share = dominantChroma.rawW / totalRaw;
+        if (share > 0.78) {
+          const tDom = Math.min(0.82, ((share - 0.78) / 0.22) * 0.82);
+          rL = rL + (dominantChroma.rl - rL) * tDom;
+          gL = gL + (dominantChroma.gl - gL) * tDom;
+          bL = bL + (dominantChroma.bl - bL) * tDom;
+        }
+      }
+
+      if (whiteMass > 0) {
+        const wEff = whiteMass * 0.65;
+        const tWhite = Math.min(0.72, wEff / Math.max(0.001, chromaMass + wEff));
+        rL = rL + (whiteLin[0] - rL) * tWhite;
+        gL = gL + (whiteLin[1] - gL) * tWhite;
+        bL = bL + (whiteLin[2] - bL) * tWhite;
+      }
+
+      if (blackMass > 0) {
+        const bDenom = chromaMass + whiteMass + blackMass;
+        const tBlack = Math.min(0.85, (blackMass / Math.max(0.001, bDenom)) * 0.72);
+        rL = rL * (1 - tBlack) + blackLin[0] * tBlack;
+        gL = gL * (1 - tBlack) + blackLin[1] * tBlack;
+        bL = bL * (1 - tBlack) + blackLin[2] * tBlack;
+      }
+
+      return rgbToHex(linToSrgb(rL), linToSrgb(gL), linToSrgb(bL));
+    }
+
+    function generateRandomTarget(season) {
+      const pool = PALETTES[season] || PALETTES.All;
+      const count = 2 + Math.floor(Math.random() * 3);
+      const picks = [...pool].sort(() => Math.random() - 0.5).slice(0, count);
+      const weights = [0.5, 1, 1.5, 2];
+      const entries = picks.map(hex => ({
+        hex,
+        amount: weights[Math.floor(Math.random() * weights.length)]
+      }));
+      const hex = mixHexWeights(entries);
+      return { name: hex, hex, season };
+    }
+
+    const state = {
+      season: "All",
+      target: generateRandomTarget("All"),
+      dose: 1,
+      used: new Map(),
+      hasPaint: false,
+      anchorUv: { x: 0.5, y: 0.5 },
+      recipeRgb: [0.5, 0.5, 0.5],
+      mixTargetRgb: null,
+      mixFrames: 0,
+      darkBg: localStorage.getItem(BG_KEY) !== "false",
+      book: JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]")
+    };
+
+    const els = {
+      bgToggleBtn: document.getElementById("bgToggleBtn"),
+      seasonSelect: document.getElementById("seasonSelect"),
+      customColorInput: document.getElementById("customColorInput"),
+      pickColorBtn: document.getElementById("pickColorBtn"),
+      shuffleBtn: document.getElementById("shuffleBtn"),
+      swatchBookBtn: document.getElementById("swatchBookBtn"),
+      targetSwatch: document.getElementById("targetSwatch"),
+      targetName: document.getElementById("targetName"),
+      bestScore: document.getElementById("bestScore"),
+      canvasCard: document.getElementById("canvasCard"),
+      canvas: document.getElementById("glCanvas"),
+      rtFormatBadge: document.getElementById("rtFormatBadge"),
+      pixelDriftBadge: document.getElementById("pixelDriftBadge"),
+      resultDialog: document.getElementById("resultDialog"),
+      resultScore: document.getElementById("resultScore"),
+      resultTargetSwatch: document.getElementById("resultTargetSwatch"),
+      resultTargetHex: document.getElementById("resultTargetHex"),
+      resultMixedSwatch: document.getElementById("resultMixedSwatch"),
+      resultMixedHex: document.getElementById("resultMixedHex"),
+      keepTweakingBtn: document.getElementById("keepTweakingBtn"),
+      nextColorBtn: document.getElementById("nextColorBtn"),
+      lastSavedText: document.getElementById("lastSavedText"),
+      dosePresets: document.getElementById("dosePresets"),
+      palette: document.getElementById("palette"),
+      clearBtn: document.getElementById("clearBtn"),
+      shakeBtn: document.getElementById("shakeBtn"),
+      tossHalfBtn: document.getElementById("tossHalfBtn"),
+      doneBtn: document.getElementById("doneBtn"),
+      bookDialog: document.getElementById("bookDialog"),
+      closeBookBtn: document.getElementById("closeBookBtn"),
+      swatchList: document.getElementById("swatchList")
+    };
+
+    const gl = els.canvas.getContext("webgl2", { antialias: true });
+    const TEX_W = 512, TEX_H = 384;
+    const TEXEL = [1.0 / TEX_W, 1.0 / TEX_H];
+
+    const KM_GLSL = `
+      vec3 srgbToLin(vec3 c) {
+        return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
+      }
+      vec3 linToSrgb(vec3 c) {
+        c = clamp(c, 0.0, 1.0);
+        return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+      }
+    `;
+
+    const VERT = `#version 300 es
+      in vec2 aPos;
+      out vec2 vUv;
+      void main() {
+        vUv = aPos * 0.5 + 0.5;
+        gl_Position = vec4(aPos, 0.0, 1.0);
+      }
+    `;
+
+    const SPLAT_BLOB_FRAG = `#version 300 es
+      precision highp float;
+      in vec2 vUv;
+      uniform sampler2D uTex;
+      uniform vec2 uPos;
+      uniform float uRadius;
+      uniform vec3 uColor;
+      uniform float uAmount;
+      uniform float uSeed;
+      out vec4 fragColor;
+
+      void main() {
+        vec4 cur = texture(uTex, vUv);
+        vec2 d = (vUv - uPos) * vec2(1.3333, 1.0);
+        float ang = atan(d.y, d.x);
+        float rNorm = length(d) / max(uRadius, 0.0001);
+
+        float lobe = 1.0 + 0.04 * sin(ang * 2.0 + uSeed) + 0.018 * cos(ang * 3.0 - uSeed * 1.2);
+        float dist = rNorm / lobe;
+        if (dist > 1.06) { fragColor = cur; return; }
+
+        float cover = smoothstep(1.03, 0.94, dist);
+        float dome = pow(max(1.0 - min(dist, 1.0) * min(dist, 1.0), 0.0), 0.48);
+        float qtyLift = clamp(uAmount * 0.14, 0.02, 0.25);
+        float h = clamp(0.76 + dome * (0.20 + qtyLift), 0.0, 1.0) * cover;
+
+        vec3 col = mix(cur.rgb, uColor, smoothstep(0.05, 0.65, cover));
+        float outH = max(cur.a, h);
+        fragColor = vec4(col, outH);
+      }
+    `;
+
+    const SMEAR_FRAG = `#version 300 es
+      precision highp float;
+      in vec2 vUv;
+      uniform sampler2D uTex;
+      uniform vec2 uTexel;
+      uniform vec2 uPos;
+      uniform vec2 uDelta;
+      uniform float uRadius;
+      uniform float uStrength;
+      uniform vec3 uRecipeRgb;
+      uniform float uMultiColor;
+      out vec4 fragColor;
+      ${KM_GLSL}
+
+      void accum(vec2 uv, float weight, inout vec3 linSum, inout float wSum, inout vec3 minLin, inout vec3 maxLin) {
+        vec2 cUv = clamp(uv, 0.002, 0.998);
+        vec4 p = texture(uTex, cUv);
+        if (p.a < 0.42) return;
+        float w = weight * smoothstep(0.42, 0.78, p.a);
+        vec3 lin = srgbToLin(p.rgb);
+        linSum += lin * w;
+        wSum += w;
+        minLin = min(minLin, lin);
+        maxLin = max(maxLin, lin);
+      }
+
+      void main() {
+        vec2 d = (vUv - uPos) * vec2(1.3333, 1.0);
+        float mask = smoothstep(uRadius, 0.0, length(d));
+        vec2 srcUv = clamp(vUv - uDelta * mask * 0.9, 0.002, 0.998);
+        vec4 c0 = texture(uTex, srcUv);
+        if (mask < 0.01 || c0.a < 0.42) { fragColor = c0; return; }
+
+        vec2 px = uTexel * 2.0;
+        vec3 lin0 = srgbToLin(c0.rgb);
+        vec3 linSum = vec3(0.0);
+        float wSum = 0.0;
+        vec3 minLin = lin0;
+        vec3 maxLin = lin0;
+
+        accum(srcUv, 3.0, linSum, wSum, minLin, maxLin);
+        accum(srcUv + vec2(px.x, 0.0), 1.0, linSum, wSum, minLin, maxLin);
+        accum(srcUv - vec2(px.x, 0.0), 1.0, linSum, wSum, minLin, maxLin);
+        accum(srcUv + vec2(0.0, px.y), 1.0, linSum, wSum, minLin, maxLin);
+        accum(srcUv - vec2(0.0, px.y), 1.0, linSum, wSum, minLin, maxLin);
+
+        if (wSum < 0.001) { fragColor = c0; return; }
+
+        vec3 linAvg = linSum / wSum;
+        float solidMask = smoothstep(0.42, 0.78, c0.a);
+        vec3 linOut = mix(lin0, linAvg, mask * uStrength * solidMask);
+
+        float lum0 = dot(lin0, vec3(0.2126, 0.7152, 0.0722));
+        float lumOut = dot(linOut, vec3(0.2126, 0.7152, 0.0722));
+        float maxLum = max(dot(maxLin, vec3(0.2126, 0.7152, 0.0722)), lum0) * 1.06;
+        if (lumOut > maxLum && lumOut > 0.0001) {
+          linOut *= maxLum / lumOut;
+        }
+
+        if (uMultiColor > 0.5) {
+          vec3 linRecipe = srgbToLin(uRecipeRgb);
+          linOut = mix(linOut, linRecipe, mask * 0.055 * solidMask);
+        }
+
+        fragColor = vec4(linToSrgb(linOut), c0.a);
+      }
+    `;
+
+    const HOMOGENIZE_FRAG = `#version 300 es
+      precision highp float;
+      in vec2 vUv;
+      uniform sampler2D uTex;
+      uniform vec2 uTexel;
+      uniform vec3 uTarget;
+      uniform float uRate;
+      uniform float uSwirl;
+      uniform float uTime;
+      out vec4 fragColor;
+      void main() {
+        vec2 c = vUv - 0.5;
+        float dist = length(c);
+
+        float ang = 0.045 * uRate * uSwirl * smoothstep(0.65, 0.0, dist);
+        float s = sin(ang), co = cos(ang);
+        vec2 rot = vec2(c.x * co - c.y * s, c.x * s + c.y * co);
+        vec2 srcUv = clamp(rot * 0.994 + 0.5, 0.002, 0.998);
+
+        vec4 cur = texture(uTex, srcUv);
+        vec2 px = uTexel * 2.5;
+        vec4 nL = texture(uTex, clamp(srcUv - vec2(px.x, 0.0), 0.0, 1.0));
+        vec4 nR = texture(uTex, clamp(srcUv + vec2(px.x, 0.0), 0.0, 1.0));
+        vec4 nD = texture(uTex, clamp(srcUv - vec2(0.0, px.y), 0.0, 1.0));
+        vec4 nU = texture(uTex, clamp(srcUv + vec2(0.0, px.y), 0.0, 1.0));
+
+        float hAvg = (cur.a * 2.0 + nL.a + nR.a + nD.a + nU.a) / 6.0;
+        if (hAvg < 0.06) {
+          fragColor = vec4(0.0);
+          return;
+        }
+
+        vec3 colSum = vec3(0.0);
+        float wSum = 0.0;
+        if (cur.a > 0.30) { colSum += cur.rgb * 3.0; wSum += 3.0; }
+        if (nL.a > 0.30) { colSum += nL.rgb; wSum += 1.0; }
+        if (nR.a > 0.30) { colSum += nR.rgb; wSum += 1.0; }
+        if (nD.a > 0.30) { colSum += nD.rgb; wSum += 1.0; }
+        if (nU.a > 0.30) { colSum += nU.rgb; wSum += 1.0; }
+
+        vec3 baseCol = wSum > 0.0 ? (colSum / wSum) : uTarget;
+        float outH = mix(cur.a, hAvg, 0.25);
+        vec3 col = mix(baseCol, uTarget, uRate);
+        fragColor = vec4(col, outH);
+      }
+    `;
+
+    const CUT_HALF_FRAG = `#version 300 es
+      precision highp float;
+      in vec2 vUv;
+      uniform sampler2D uTex;
+      uniform float uCutX;
+      out vec4 fragColor;
+      void main() {
+        fragColor = (vUv.x > uCutX) ? vec4(0.0) : texture(uTex, vUv);
+      }
+    `;
+
+    const DISPLAY_FRAG = `#version 300 es
+      precision highp float;
+      in vec2 vUv;
+      uniform sampler2D uTex;
+      uniform vec2 uTexel;
+      uniform float uDarkBg;
+      out vec4 fragColor;
+      void main() {
+        vec2 g = abs(fract(vUv * vec2(18.0, 13.5) - 0.5) - 0.5) / fwidth(vUv * vec2(18.0, 13.5));
+        float line = 1.0 - min(min(g.x, g.y), 1.0);
+
+        vec3 lightBg = mix(vec3(0.96, 0.955, 0.94), vec3(0.915, 0.91, 0.90), line * 0.35);
+        vec3 darkBg = mix(vec3(0.075, 0.090, 0.125), vec3(0.115, 0.135, 0.180), line * 0.38);
+        vec3 bg = mix(lightBg, darkBg, uDarkBg);
+
+        vec4 p = texture(uTex, vUv);
+        vec2 px = uTexel * 2.2;
+        float hL = texture(uTex, vUv - vec2(px.x, 0.0)).a;
+        float hR = texture(uTex, vUv + vec2(px.x, 0.0)).a;
+        float hD = texture(uTex, vUv - vec2(0.0, px.y)).a;
+        float hU = texture(uTex, vUv + vec2(0.0, px.y)).a;
+
+        float sh = texture(uTex, clamp(vUv + vec2(px.x * 2.8, -px.y * 2.8), 0.0, 1.0)).a;
+        float shMask = smoothstep(0.14, 0.58, sh) * (1.0 - smoothstep(0.08, 0.28, p.a));
+        vec3 shCol = mix(vec3(0.74, 0.73, 0.71), vec3(0.01, 0.015, 0.025), uDarkBg);
+        bg = mix(bg, shCol, shMask * mix(0.18, 0.42, uDarkBg));
+
+        float aaWidth = max(fwidth(p.a), 0.025);
+        float mask = smoothstep(0.16 - aaWidth, 0.16 + aaWidth, p.a);
+        if (mask <= 0.001) { fragColor = vec4(bg, 1.0); return; }
+
+        vec3 n = normalize(vec3((hL - hR) * 6.0, (hD - hU) * 6.0, 1.0));
+        vec3 lightDir = normalize(vec3(-0.52, 0.68, 0.75));
+        float diff = max(dot(n, lightDir), 0.0) * 0.22 + 0.85;
+
+        float specTight = pow(max(dot(reflect(-lightDir, n), vec3(0.0, 0.0, 1.0)), 0.0), 60.0) * 0.46;
+        float specBroad = pow(max(dot(reflect(-lightDir, n), vec3(0.0, 0.0, 1.0)), 0.0), 14.0) * 0.12;
+
+        float edgeBevel = (1.0 - smoothstep(0.16, 0.46, p.a)) * 0.10;
+        vec3 paintCol = (p.rgb * (1.0 - edgeBevel)) * diff
+          + vec3(specTight + specBroad) * smoothstep(0.28, 0.78, p.a);
+        fragColor = vec4(mix(bg, paintCol, mask), 1.0);
+      }
+    `;
+
+    function compile(type, src) {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        const log = gl.getShaderInfoLog(sh) || "Shader compile failed";
+        gl.deleteShader(sh);
+        throw new Error(log);
+      }
+      return sh;
+    }
+    function program(fsSrc) {
+      const p = gl.createProgram();
+      gl.attachShader(p, compile(gl.VERTEX_SHADER, VERT));
+      gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fsSrc));
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+        const log = gl.getProgramInfoLog(p) || "Program link failed";
+        gl.deleteProgram(p);
+        throw new Error(log);
+      }
+      return p;
+    }
+
+    const pSplat = program(SPLAT_BLOB_FRAG);
+    const pSmear = program(SMEAR_FRAG);
+    const pHomog = program(HOMOGENIZE_FRAG);
+    const pCutHalf = program(CUT_HALF_FRAG);
+    const pDisplay = program(DISPLAY_FRAG);
+
+    const quad = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+
+    const hasFloatColorBuffer = !!gl.getExtension("EXT_color_buffer_float");
+    let activeRTFormat = "RGBA8";
+
+    function makeRT() {
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+      const fb = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+
+      if (hasFloatColorBuffer) {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, TEX_W, TEX_H, 0, gl.RGBA, gl.HALF_FLOAT, null);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+        if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) {
+          activeRTFormat = "RGBA16F";
+          return { tex, fb };
+        }
+      }
+
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, TEX_W, TEX_H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      activeRTFormat = "RGBA8";
+      return { tex, fb };
+    }
+
+    let rtA = makeRT(), rtB = makeRT();
+    els.rtFormatBadge.textContent = `RT: ${activeRTFormat}`;
+    function swap() { const t = rtA; rtA = rtB; rtB = t; }
+
+    function applyBgMode() {
+      els.canvasCard.classList.toggle("light-bg", !state.darkBg);
+      els.bgToggleBtn.textContent = state.darkBg ? "🌙" : "☀️";
+      els.bgToggleBtn.title = state.darkBg ? "Switch to light canvas" : "Switch to dark canvas";
+    }
+
+    function runPass(prog, targetFb, setup) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, targetFb);
+      gl.viewport(0, 0, targetFb ? TEX_W : els.canvas.width, targetFb ? TEX_H : els.canvas.height);
+      gl.useProgram(prog);
+      const loc = gl.getAttribLocation(prog, "aPos");
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, rtA.tex);
+      gl.uniform1i(gl.getUniformLocation(prog, "uTex"), 0);
+      const texelLoc = gl.getUniformLocation(prog, "uTexel");
+      if (texelLoc) gl.uniform2f(texelLoc, TEXEL[0], TEXEL[1]);
+      if (setup) setup(prog);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+
+    function halfToFloat(h) {
+      const s = (h & 0x8000) >> 15;
+      const e = (h & 0x7C00) >> 10;
+      const f = h & 0x03FF;
+      if (e === 0) return (s ? -1 : 1) * Math.pow(2, -14) * (f / 1024);
+      if (e === 31) return f ? NaN : (s ? -Infinity : Infinity);
+      return (s ? -1 : 1) * Math.pow(2, e - 15) * (1 + f / 1024);
+    }
+
+    function readRTAlpha(sample, isFloat, idx) {
+      const a = isFloat ? halfToFloat(sample[idx + 3]) : sample[idx + 3] / 255;
+      return Number.isFinite(a) ? Math.max(0, a) : 0;
+    }
+
+    function clearGPU(hideResult = true) {
+      [rtA, rtB].forEach(rt => {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fb);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+      });
+      state.used.clear();
+      state.hasPaint = false;
+      state.anchorUv = { x: 0.5, y: 0.5 };
+      state.mixFrames = 0;
+      state.mixTargetRgb = null;
+      state.recipeRgb = [0.5, 0.5, 0.5];
+      if (hideResult && els.resultDialog.open) els.resultDialog.close();
+      renderUI();
+    }
+
+    function getRecipeMixedHex() {
+      if (!state.used.size) return null;
+      const entries = [...state.used.entries()].map(([hex, amount]) => ({ hex, amount }));
+      return mixHexWeights(entries);
+    }
+
+    function recalculateRecipeTarget() {
+      const hex = getRecipeMixedHex();
+      if (!hex) {
+        state.recipeRgb = [0.5, 0.5, 0.5];
+        return null;
+      }
+      const c = hexToRgb(hex);
+      state.recipeRgb = [c.r / 255, c.g / 255, c.b / 255];
+      return hex;
+    }
+
+    function sampleCanvasAverageRgb() {
+      if (!state.hasPaint) return null;
+      const isFloat = activeRTFormat === "RGBA16F";
+      const sample = isFloat ? new Uint16Array(TEX_W * TEX_H * 4) : new Uint8Array(TEX_W * TEX_H * 4);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, rtA.fb);
+      gl.readPixels(0, 0, TEX_W, TEX_H, gl.RGBA, isFloat ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, sample);
+
+      let rLin = 0, gLin = 0, bLin = 0, wSum = 0;
+      for (let i = 0; i < sample.length; i += 64) {
+        const a = readRTAlpha(sample, isFloat, i);
+        if (a > 0.47) {
+          const w = (a - 0.47) / 0.53;
+          const rSrgb = isFloat ? Math.max(0, Math.min(1, halfToFloat(sample[i]))) * 255 : sample[i];
+          const gSrgb = isFloat ? Math.max(0, Math.min(1, halfToFloat(sample[i + 1]))) * 255 : sample[i + 1];
+          const bSrgb = isFloat ? Math.max(0, Math.min(1, halfToFloat(sample[i + 2]))) * 255 : sample[i + 2];
+          rLin += srgbToLin(rSrgb) * w;
+          gLin += srgbToLin(gSrgb) * w;
+          bLin += srgbToLin(bSrgb) * w;
+          wSum += w;
+        }
+      }
+      if (!wSum) return null;
+      return { r: linToSrgb(rLin / wSum), g: linToSrgb(gLin / wSum), b: linToSrgb(bLin / wSum) };
+    }
+
+    function sampleKMAverageRgb() { return sampleCanvasAverageRgb(); }
+
+    function findPaintMedianX() {
+      const isFloat = activeRTFormat === "RGBA16F";
+      const sample = isFloat ? new Uint16Array(TEX_W * TEX_H * 4) : new Uint8Array(TEX_W * TEX_H * 4);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, rtA.fb);
+      gl.readPixels(0, 0, TEX_W, TEX_H, gl.RGBA, isFloat ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, sample);
+      const colCounts = new Float32Array(TEX_W);
+      let total = 0;
+      for (let y = 0; y < TEX_H; y += 2) {
+        const row = y * TEX_W * 4;
+        for (let x = 0; x < TEX_W; x++) {
+          const a = readRTAlpha(sample, isFloat, row + x * 4);
+          if (a > 0.09) { colCounts[x] += a; total += a; }
+        }
+      }
+      if (!total) return 0.5;
+      const half = total * 0.5;
+      let acc = 0;
+      for (let x = 0; x < TEX_W; x++) {
+        acc += colCounts[x];
+        if (acc >= half) return x / TEX_W;
+      }
+      return 0.5;
+    }
+
+    function matchPercent(mixedHex, targetHex) {
+      if (!mixedHex) return 0;
+      const m = hexToRgb(mixedHex), t = hexToRgb(targetHex);
+      const dist = Math.hypot(m.r - t.r, m.g - t.g, m.b - t.b);
+      return Math.max(0, Math.round((1 - dist / 441.67) * 100));
+    }
+
+    function updateCanvasSanityBadge() {
+      const recipeHex = getRecipeMixedHex();
+      const avg = sampleCanvasAverageRgb();
+      if (!recipeHex || !avg) {
+        els.pixelDriftBadge.textContent = "Canvas: —";
+        return;
+      }
+      const avgHex = rgbToHex(avg.r, avg.g, avg.b);
+      const delta = matchPercent(avgHex, recipeHex);
+      els.pixelDriftBadge.textContent = `Canvas: ${avgHex} (${delta}%)`;
+    }
+
+    function addPaint(hex) {
+      const c = hexToRgb(hex);
+      let x = 0.5, y = 0.5;
+      if (!state.hasPaint) {
+        x = 0.44 + (Math.random() - 0.5) * 0.12;
+        y = 0.44 + (Math.random() - 0.5) * 0.12;
+        state.anchorUv = { x, y };
+      } else {
+        const angle = (state.used.size * 2.39996) % (Math.PI * 2);
+        const dist = 0.06 + Math.min(0.11, state.used.size * 0.025);
+        x = Math.max(0.28, Math.min(0.72, state.anchorUv.x + Math.cos(angle) * dist));
+        y = Math.max(0.28, Math.min(0.72, state.anchorUv.y + Math.sin(angle) * dist));
+      }
+      const rad = Math.min(0.24, 0.095 + Math.sqrt(state.dose) * 0.062);
+      runPass(pSplat, rtB.fb, prog => {
+        gl.uniform2f(gl.getUniformLocation(prog, "uPos"), x, y);
+        gl.uniform1f(gl.getUniformLocation(prog, "uRadius"), rad);
+        gl.uniform3f(gl.getUniformLocation(prog, "uColor"), c.r / 255, c.g / 255, c.b / 255);
+        gl.uniform1f(gl.getUniformLocation(prog, "uAmount"), Math.min(1, 0.35 + state.dose * 0.28));
+        gl.uniform1f(gl.getUniformLocation(prog, "uSeed"), (state.used.size + 1) * 1.37);
+      });
+      swap();
+      state.used.set(hex.toUpperCase(), (state.used.get(hex.toUpperCase()) || 0) + state.dose);
+      state.hasPaint = true;
+      recalculateRecipeTarget();
+      renderUI();
+      updateCanvasSanityBadge();
+    }
+
+    function triggerAutoMix() {
+      if (!state.hasPaint) return;
+      const recipeHex = recalculateRecipeTarget();
+      const avg = sampleKMAverageRgb();
+      const hex = recipeHex || (avg ? rgbToHex(avg.r, avg.g, avg.b) : null);
+      if (!hex) return;
+      const c = hexToRgb(hex);
+      els.canvasCard.classList.remove("shake-anim");
+      void els.canvasCard.offsetWidth;
+      els.canvasCard.classList.add("shake-anim");
+      state.mixTargetRgb = [c.r / 255, c.g / 255, c.b / 255];
+      state.mixFrames = 18;
+      renderUI();
+    }
+
+    let lastPt = null;
+    function getUv(e) {
+      const r = els.canvas.getBoundingClientRect();
+      return { x: (e.clientX - r.left) / r.width, y: 1 - (e.clientY - r.top) / r.height };
+    }
+    els.canvas.addEventListener("pointerdown", e => {
+      if (!state.hasPaint || state.mixFrames > 0) return;
+      els.canvas.setPointerCapture(e.pointerId);
+      lastPt = getUv(e);
+    });
+    els.canvas.addEventListener("pointermove", e => {
+      if (!lastPt) return;
+      const pt = getUv(e);
+      const isMulti = state.used.size > 1 ? 1.0 : 0.0;
+      runPass(pSmear, rtB.fb, prog => {
+        gl.uniform2f(gl.getUniformLocation(prog, "uPos"), pt.x, pt.y);
+        gl.uniform2f(gl.getUniformLocation(prog, "uDelta"), pt.x - lastPt.x, pt.y - lastPt.y);
+        gl.uniform1f(gl.getUniformLocation(prog, "uRadius"), 0.16);
+        gl.uniform1f(gl.getUniformLocation(prog, "uStrength"), 0.58);
+        gl.uniform3f(gl.getUniformLocation(prog, "uRecipeRgb"), state.recipeRgb[0], state.recipeRgb[1], state.recipeRgb[2]);
+        gl.uniform1f(gl.getUniformLocation(prog, "uMultiColor"), isMulti);
+      });
+      swap();
+      lastPt = pt;
+    });
+    els.canvas.addEventListener("pointerup", () => { lastPt = null; renderUI(); updateCanvasSanityBadge(); });
+
+    let lastShakeMs = 0;
+    window.addEventListener("devicemotion", e => {
+      const acc = e.accelerationIncludingGravity;
+      if (!acc) return;
+      const mag = Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0);
+      const now = Date.now();
+      if (mag > 28 && now - lastShakeMs > 1200) { lastShakeMs = now; triggerAutoMix(); }
+    });
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const r = els.canvas.getBoundingClientRect();
+      els.canvas.width = Math.max(1, Math.round(r.width * dpr));
+      els.canvas.height = Math.max(1, Math.round(r.height * dpr));
+    }
+
+    function setDose(v) {
+      state.dose = Number(v);
+      document.querySelectorAll(".dose-btn").forEach(b =>
+        b.classList.toggle("active", Math.abs(parseFloat(b.dataset.dose) - state.dose) < 0.01)
+      );
+    }
+
+    function renderPalette() {
+      const colors = PALETTES[state.season] || PALETTES.All;
+      els.palette.innerHTML = "";
+      for (const hex of colors) {
+        const btn = document.createElement("button");
+        btn.className = "well";
+        btn.style.backgroundColor = hex;
+        btn.addEventListener("click", () => addPaint(hex));
+        const used = state.used.get(hex.toUpperCase());
+        if (used) {
+          const badge = document.createElement("span");
+          badge.className = "well-badge";
+          badge.textContent = `×${Number(used.toFixed(2))}`;
+          btn.appendChild(badge);
+        }
+        els.palette.appendChild(btn);
+      }
+    }
+
+    function renderUI() {
+      els.targetSwatch.style.background = state.target.hex;
+      els.targetName.textContent = state.target.hex.toUpperCase();
+      const best = state.book
+        .filter(e => e.targetHex.toUpperCase() === state.target.hex.toUpperCase())
+        .sort((a, b) => b.score - a.score)[0];
+      els.bestScore.textContent = best ? `Best ${best.score}%` : "Best —";
+      els.doneBtn.disabled = !state.hasPaint;
+      els.shakeBtn.disabled = !state.hasPaint || state.mixFrames > 0;
+      renderPalette();
+    }
+
+    let time = 0;
+    function frame() {
+      time += 0.016;
+      if (state.mixFrames > 0 && state.mixTargetRgb) {
+        const rate = state.mixFrames === 1 ? 1.0 : 0.28;
+        runPass(pHomog, rtB.fb, prog => {
+          gl.uniform3f(gl.getUniformLocation(prog, "uTarget"), state.mixTargetRgb[0], state.mixTargetRgb[1], state.mixTargetRgb[2]);
+          gl.uniform1f(gl.getUniformLocation(prog, "uRate"), rate);
+          gl.uniform1f(gl.getUniformLocation(prog, "uSwirl"), 1.0);
+          gl.uniform1f(gl.getUniformLocation(prog, "uTime"), time);
+        });
+        swap();
+        state.mixFrames--;
+        if (state.mixFrames === 0) {
+          renderUI();
+          updateCanvasSanityBadge();
+        }
+      }
+      runPass(pDisplay, null, prog => {
+        gl.uniform1f(gl.getUniformLocation(prog, "uDarkBg"), state.darkBg ? 1.0 : 0.0);
+      });
+      requestAnimationFrame(frame);
+    }
+
+    els.bgToggleBtn.addEventListener("click", () => {
+      state.darkBg = !state.darkBg;
+      localStorage.setItem(BG_KEY, String(state.darkBg));
+      applyBgMode();
+    });
+
+    DOSES.forEach(d => {
+      const btn = document.createElement("button");
+      btn.className = "dose-btn" + (d === state.dose ? " active" : "");
+      btn.dataset.dose = d;
+      btn.textContent = `${d}×`;
+      btn.addEventListener("click", () => setDose(d));
+      els.dosePresets.appendChild(btn);
+    });
+    els.seasonSelect.addEventListener("change", e => { state.season = e.target.value; renderPalette(); });
+    els.pickColorBtn.addEventListener("click", () => els.customColorInput.click());
+    els.customColorInput.addEventListener("input", e => {
+      const hex = e.target.value.toUpperCase();
+      state.target = { name: hex, hex, season: state.season };
+      if (els.resultDialog.open) els.resultDialog.close();
+      renderUI();
+    });
+    els.shuffleBtn.addEventListener("click", () => { state.target = generateRandomTarget(state.season); clearGPU(true); });
+    els.clearBtn.addEventListener("click", () => clearGPU(true));
+    els.shakeBtn.addEventListener("click", triggerAutoMix);
+    els.tossHalfBtn.addEventListener("click", () => {
+      if (!state.hasPaint) return;
+      const cutX = findPaintMedianX();
+      runPass(pCutHalf, rtB.fb, prog => { gl.uniform1f(gl.getUniformLocation(prog, "uCutX"), cutX); });
+      swap();
+      for (const [hex, qty] of state.used.entries()) {
+        const next = Number((qty * 0.5).toFixed(2));
+        if (next <= 0.01) state.used.delete(hex);
+        else state.used.set(hex, next);
+      }
+      recalculateRecipeTarget();
+      renderUI();
+      updateCanvasSanityBadge();
+    });
+    els.doneBtn.addEventListener("click", () => {
+      const recipeHex = recalculateRecipeTarget();
+      const avg = sampleKMAverageRgb();
+      const mixed = recipeHex || (avg ? rgbToHex(avg.r, avg.g, avg.b) : null);
+      if (!mixed) return;
+      const score = matchPercent(mixed, state.target.hex);
+      const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      state.book.unshift({ targetName: state.target.hex.toUpperCase(), targetHex: state.target.hex, mixedHex: mixed, score, at: timeStr });
+      state.book = state.book.slice(0, 40);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.book));
+
+      els.resultScore.textContent = `${score}% match`;
+      els.resultTargetSwatch.style.background = state.target.hex;
+      els.resultTargetHex.textContent = state.target.hex.toUpperCase();
+      els.resultMixedSwatch.style.background = mixed;
+      els.resultMixedHex.textContent = mixed;
+      els.resultDialog.showModal();
+
+      els.lastSavedText.innerHTML = `Saved · ${timeStr}`;
+      els.swatchBookBtn.classList.remove("pulse-saved");
+      void els.swatchBookBtn.offsetWidth;
+      els.swatchBookBtn.classList.add("pulse-saved");
+      renderUI();
+      updateCanvasSanityBadge();
+    });
+    els.keepTweakingBtn.addEventListener("click", () => els.resultDialog.close());
+    els.nextColorBtn.addEventListener("click", () => { state.target = generateRandomTarget(state.season); clearGPU(true); });
+    els.swatchBookBtn.addEventListener("click", () => {
+      els.swatchList.innerHTML = state.book.length
+        ? state.book.map(item => `
+            <div class="swatch-item">
+              <div class="swatch-mini" style="background:linear-gradient(135deg,${item.targetHex} 50%,${item.mixedHex} 50%)"></div>
+              <div><strong>${item.targetHex}</strong> · ${item.mixedHex}<br><span style="color:var(--muted)">${item.at}</span></div>
+              <strong>${item.score}%</strong>
+            </div>
+          `).join("")
+        : `<p style="color:var(--muted)">No saved matches yet.</p>`;
+      els.bookDialog.showModal();
+    });
+    els.closeBookBtn.addEventListener("click", () => els.bookDialog.close());
+
+    window.addEventListener("resize", resize);
+    applyBgMode();
+    resize();
+    clearGPU(true);
+    setDose(1);
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
