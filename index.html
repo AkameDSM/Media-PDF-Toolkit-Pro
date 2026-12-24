@@ -181,7 +181,7 @@
               </div>
               <div id="timeline-scroll" class="flex-1 overflow-x-auto overflow-y-auto relative">
                 <div id="timeline-inner" class="relative min-w-full" style="width:1200px">
-                  <canvas id="trim-ruler" height="28" class="w-full h-7 sticky top-0 z-20 bg-slate-100 dark:bg-[#181e2a] border-b border-slate-200 dark:border-white/10"></canvas>
+                  <canvas id="trim-ruler" height="28" class="h-7 sticky top-0 left-0 z-20 bg-slate-100 dark:bg-[#181e2a] border-b border-slate-200 dark:border-white/10"></canvas>
                   <div id="lanes-container" class="relative"></div>
                   <div id="playhead" class="absolute top-0 bottom-0 w-px bg-rose-500 z-30 pointer-events-none -translate-x-1/2" style="left:0px">
                     <div class="w-3 h-3 absolute left-1/2 -translate-x-1/2 bg-rose-500 rounded-b-sm shadow"></div>
@@ -547,8 +547,10 @@
     // ==================== EDITOR AUDIO/VIDEO ====================
     let videoLanes = [{ id: 'V1', hidden: false }];
     let audioLanes = [{ id: 'A1', muted: false, solo: false }];
-    let clips = [];
+    let mediaAssets = []; // Libreria media in alto (indipendente dalla timeline)
+    let clips = [];       // Clip posizionate sulla timeline
     let selectedClipId = null;
+    let selectedAssetId = null;
     let playheadTime = 0;
     let zoom = 1;
     const BASE_PX_PER_SEC = 50;
@@ -639,29 +641,25 @@
     });
 
     function handleFiles(files) {
-      pushHistory();
       files.forEach(file => {
         const url = URL.createObjectURL(file);
         const type = file.type.startsWith('video/') ? 'video' : file.type.startsWith('audio/') ? 'audio' : file.type.startsWith('image/') ? 'image' : null;
         if (!type) return;
-        const id = 'c_' + Math.random().toString(36).slice(2, 9);
-        const laneId = type === 'audio' ? audioLanes[0].id : videoLanes[0].id;
-        const start = clips.filter(c => c.laneId === laneId).reduce((m, c) => Math.max(m, c.start + c.duration), 0);
-        const clip = { id, name: file.name, type, url, thumb: type === 'image' ? url : null, laneId, start, offset: 0, duration: type === 'image' ? 5 : 10, maxDuration: 600, elMedia: null };
-        clips.push(clip);
+        const id = 'm_' + Math.random().toString(36).slice(2, 9);
+        const asset = { id, name: file.name, type, url, thumb: type === 'image' ? url : null, duration: type === 'image' ? 5 : 10, maxDuration: 600, elMedia: null };
+        mediaAssets.push(asset);
         if (type === 'video' || type === 'audio') {
           const media = document.createElement(type);
           media.src = url;
           media.preload = 'metadata';
           media.addEventListener('loadedmetadata', () => {
             if (Number.isFinite(media.duration) && media.duration > 0) {
-              clip.duration = media.duration;
-              clip.maxDuration = media.duration;
-              recomputeDuration();
-              renderAll();
+              asset.duration = media.duration;
+              asset.maxDuration = media.duration;
+              renderMediaBin();
             }
           });
-          clip.elMedia = media;
+          asset.elMedia = media;
           if (type === 'video') {
             const v = document.createElement('video');
             v.src = url; v.muted = true; v.playsInline = true;
@@ -671,19 +669,46 @@
                 const c = document.createElement('canvas');
                 c.width = 160; c.height = 90;
                 c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
-                clip.thumb = c.toDataURL('image/jpeg', 0.72);
+                asset.thumb = c.toDataURL('image/jpeg', 0.72);
                 renderMediaBin();
               } catch (_) {}
             }, { once: true });
           }
         }
       });
+      renderMediaBin();
+      showToast('File aggiunti alla libreria! Trascinali sulla timeline per usarli.', 'success');
+    }
+
+    function addAssetToTimeline(asset, targetLaneId, startTime) {
+      if (!asset) return;
+      pushHistory();
+      const laneId = targetLaneId || (asset.type === 'audio' ? audioLanes[0].id : videoLanes[0].id);
+      const start = (typeof startTime === 'number' && startTime >= 0)
+        ? startTime
+        : clips.filter(c => c.laneId === laneId).reduce((m, c) => Math.max(m, c.start + c.duration), 0);
+      const clip = {
+        id: 'c_' + Math.random().toString(36).slice(2, 9),
+        assetId: asset.id,
+        name: asset.name,
+        type: asset.type,
+        url: asset.url,
+        thumb: asset.thumb,
+        laneId,
+        start,
+        offset: 0,
+        duration: asset.duration,
+        maxDuration: asset.maxDuration,
+        elMedia: asset.elMedia
+      };
+      clips.push(clip);
+      selectedClipId = clip.id;
       recomputeDuration();
       renderAll();
     }
 
     function renderMediaBin() {
-      if (!clips.length) {
+      if (!mediaAssets.length) {
         elDropzone.classList.remove('hidden');
         elMediaGrid.classList.add('hidden');
         return;
@@ -691,28 +716,35 @@
       elDropzone.classList.add('hidden');
       elMediaGrid.classList.remove('hidden');
       elMediaGrid.innerHTML = '';
-      clips.forEach(c => {
+      mediaAssets.forEach(a => {
         const card = document.createElement('div');
-        card.className = `relative group rounded-lg overflow-hidden border cursor-pointer transition bg-white dark:bg-[#1a2130] hover:border-teal-400/70 ${c.id === selectedClipId ? 'border-teal-400 ring-1 ring-teal-400' : 'border-slate-200 dark:border-white/10'}`;
+        card.draggable = true;
+        card.className = `relative group rounded-lg overflow-hidden border cursor-grab active:cursor-grabbing transition bg-white dark:bg-[#1a2130] hover:border-teal-400/70 ${a.id === selectedAssetId ? 'border-teal-400 ring-1 ring-teal-400' : 'border-slate-200 dark:border-white/10'}`;
         card.innerHTML = `
           <div class="h-20 bg-slate-200 dark:bg-black/60 flex items-center justify-center text-2xl relative overflow-hidden">
-            ${c.thumb ? `<img src="${c.thumb}" class="w-full h-full object-cover"/>` : c.type === 'video' ? '🎬' : '🎵'}
-            <span class="absolute bottom-1 right-1 text-[10px] font-mono px-1 rounded bg-black/70 text-white">${formatTC(c.duration).slice(0,5)}</span>
-            <button data-del="${c.id}" class="hidden group-hover:flex absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-500 text-white text-[10px] items-center justify-center">✕</button>
+            ${a.thumb ? `<img src="${a.thumb}" class="w-full h-full object-cover pointer-events-none"/>` : a.type === 'video' ? '🎬' : '🎵'}
+            <span class="absolute bottom-1 right-1 text-[10px] font-mono px-1 rounded bg-black/70 text-white">${formatTC(a.duration).slice(0,5)}</span>
+            <button data-del-asset="${a.id}" title="Rimuovi dalla libreria" class="hidden group-hover:flex absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-500 text-white text-[10px] items-center justify-center">✕</button>
           </div>
-          <div class="px-2 py-1.5 text-[11px] truncate font-medium" title="${c.name}">${c.name}</div>
+          <div class="px-2 py-1.5 text-[11px] truncate font-medium" title="${a.name} (Trascina sulla timeline)">${a.name}</div>
         `;
+        card.addEventListener('dragstart', e => {
+          e.dataTransfer.setData('application/x-toolkit-asset-id', a.id);
+          e.dataTransfer.effectAllowed = 'copy';
+          card.classList.add('opacity-60');
+        });
+        card.addEventListener('dragend', () => card.classList.remove('opacity-60'));
+        card.addEventListener('dblclick', () => addAssetToTimeline(a));
         card.addEventListener('click', ev => {
-          if (ev.target.dataset.del) {
-            pushHistory();
-            clips = clips.filter(x => x.id !== ev.target.dataset.del);
-            if (selectedClipId === ev.target.dataset.del) selectedClipId = null;
-            recomputeDuration();
-            renderAll();
+          const delId = ev.target.dataset?.delAsset;
+          if (delId) {
+            mediaAssets = mediaAssets.filter(x => x.id !== delId);
+            if (selectedAssetId === delId) selectedAssetId = null;
+            renderMediaBin();
             return;
           }
-          selectedClipId = c.id;
-          renderAll();
+          selectedAssetId = a.id;
+          renderMediaBin();
         });
         elMediaGrid.appendChild(card);
       });
@@ -720,45 +752,65 @@
 
     function renderRuler() {
       if (!elRuler || !elTimelineScroll) return;
-      const w = Math.max(elTimelineScroll.clientWidth || 600, Math.ceil(timelineDuration * pxPerSec()));
-      elTimelineInner.style.width = w + 'px';
-      elRuler.width = w;
+      const pps = pxPerSec();
+      const totalW = Math.max(elTimelineScroll.clientWidth || 600, Math.ceil(timelineDuration * pps));
+      elTimelineInner.style.width = totalW + 'px';
+
+      // Canvas largo solo quanto l'area visibile: evita il limite di 32767px dei browser su video lunghi
+      const viewW = Math.max(300, elTimelineScroll.clientWidth || 600);
+      const scrollLeft = elTimelineScroll.scrollLeft || 0;
+      if (elRuler.width !== viewW) elRuler.width = viewW;
+      elRuler.style.width = viewW + 'px';
       elRuler.height = 28;
+
       const ctx = elRuler.getContext('2d');
       const isDark = document.documentElement.classList.contains('dark');
-      ctx.clearRect(0, 0, w, 28);
+      ctx.clearRect(0, 0, viewW, 28);
       ctx.fillStyle = isDark ? '#181e2a' : '#f1f5f9';
-      ctx.fillRect(0, 0, w, 28);
+      ctx.fillRect(0, 0, viewW, 28);
 
-      const pps = pxPerSec();
-      const steps = [0.5, 1, 2, 5, 10, 15, 30, 60];
-      const majorStep = steps.find(s => s * pps >= 70) || 60;
+      const steps = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
+      const majorStep = steps.find(s => s * pps >= 70) || 600;
       const minorStep = majorStep / 4;
+
+      const startTime = Math.max(0, Math.floor((scrollLeft / pps) / minorStep) * minorStep);
+      const endTime = Math.min(timelineDuration, ((scrollLeft + viewW) / pps) + majorStep);
 
       ctx.font = '10px monospace';
       ctx.textBaseline = 'top';
-      for (let t = 0; t <= timelineDuration; t += minorStep) {
-        const x = Math.round(t * pps) + 0.5;
+      for (let t = startTime; t <= endTime; t += minorStep) {
+        const x = Math.round(t * pps - scrollLeft) + 0.5;
+        if (x < -80 || x > viewW + 20) continue;
         const isMajor = Math.abs(t / majorStep - Math.round(t / majorStep)) < 0.01;
-        ctx.strokeStyle = isDark ? (isMajor ? 'rgba(255,255,255,0.4)' : 'rgba(255,255,255,0.16)') : (isMajor ? 'rgba(15,23,42,0.45)' : 'rgba(15,23,42,0.18)');
+        ctx.strokeStyle = isDark ? (isMajor ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.18)') : (isMajor ? 'rgba(15,23,42,0.45)' : 'rgba(15,23,42,0.18)');
         ctx.beginPath();
         ctx.moveTo(x, isMajor ? 10 : 18);
         ctx.lineTo(x, 28);
         ctx.stroke();
         if (isMajor) {
-          ctx.fillStyle = isDark ? '#94a3b8' : '#475569';
-          const m = Math.floor(t / 60);
+          ctx.fillStyle = isDark ? '#cbd5e1' : '#475569';
+          const h = Math.floor(t / 3600);
+          const m = Math.floor((t % 3600) / 60);
           const s = (t % 60).toFixed(majorStep < 1 ? 1 : 0).padStart(majorStep < 1 ? 4 : 2, '0');
-          ctx.fillText(`${String(m).padStart(2,'0')}:${s}`, x + 3, 2);
+          const label = h > 0 ? `${h}:${String(m).padStart(2,'0')}:${s}` : `${String(m).padStart(2,'0')}:${s}`;
+          ctx.fillText(label, x + 3, 2);
         }
       }
       setPlayhead(playheadTime);
     }
 
+    elTimelineScroll.addEventListener('scroll', () => {
+      if (typeof renderRuler === 'function') renderRuler();
+    });
+    window.addEventListener('resize', () => {
+      if (typeof renderRuler === 'function') renderRuler();
+    });
+
     let rulerScrubbing = false;
     function scrubFromEvent(e) {
       const rect = elRuler.getBoundingClientRect();
-      const x = Math.max(0, e.clientX - rect.left);
+      const scrollLeft = elTimelineScroll.scrollLeft || 0;
+      const x = Math.max(0, (e.clientX - rect.left) + scrollLeft);
       setPlayhead(Math.min(timelineDuration, x / pxPerSec()));
     }
     elRuler.addEventListener('pointerdown', e => {
@@ -768,7 +820,7 @@
     elRuler.addEventListener('pointerup', () => { rulerScrubbing = false; });
     elRuler.addEventListener('wheel', e => {
       e.preventDefault();
-      zoom = Math.max(0.25, Math.min(6, zoom + (e.deltaY < 0 ? 0.15 : -0.15)));
+      zoom = Math.max(0.05, Math.min(6, zoom + (e.deltaY < 0 ? 0.15 : -0.15)));
       document.getElementById('zoom-label').textContent = Math.round(zoom * 100) + '%';
       requestAnimationFrame(() => renderAll());
     }, { passive: false });
@@ -839,6 +891,30 @@
         row.className = 'lane-row h-12 border-b border-slate-200 dark:border-white/10 relative bg-white/50 dark:bg-[#10141c]';
         row.dataset.laneId = lane.id;
         row.dataset.laneKind = lane.kind;
+        row.addEventListener('dragover', e => {
+          if (e.dataTransfer?.types?.includes('application/x-toolkit-asset-id')) {
+            e.preventDefault();
+            e.stopPropagation();
+            row.classList.add('lane-drop-highlight');
+          }
+        });
+        row.addEventListener('dragleave', () => row.classList.remove('lane-drop-highlight'));
+        row.addEventListener('drop', e => {
+          const assetId = e.dataTransfer?.getData('application/x-toolkit-asset-id');
+          if (!assetId) return;
+          e.preventDefault();
+          e.stopPropagation();
+          row.classList.remove('lane-drop-highlight');
+          const asset = mediaAssets.find(a => a.id === assetId);
+          if (!asset) return;
+          const wantedKind = asset.type === 'audio' ? 'audio' : 'video';
+          if (lane.kind !== wantedKind) {
+            return showToast(wantedKind === 'audio' ? 'Trascina i file audio su una traccia A (Audio).' : 'Trascina video o immagini su una traccia V (Video).', 'error');
+          }
+          const rect = row.getBoundingClientRect();
+          const dropX = Math.max(0, e.clientX - rect.left);
+          addAssetToTimeline(asset, lane.id, dropX / pxPerSec());
+        });
         clips.filter(c => c.laneId === lane.id).forEach(clip => {
           const el = document.createElement('div');
           const bg = clip.type === 'video' ? 'bg-sky-600/85' : clip.type === 'image' ? 'bg-emerald-600/85' : 'bg-indigo-600/85';
@@ -1102,7 +1178,7 @@
       document.getElementById('zoom-label').textContent = Math.round(zoom * 100) + '%'; renderAll();
     });
     document.getElementById('btn-zoom-out').addEventListener('click', () => {
-      zoom = Math.max(0.25, zoom - 0.25);
+      zoom = Math.max(0.05, zoom - 0.25);
       document.getElementById('zoom-label').textContent = Math.round(zoom * 100) + '%'; renderAll();
     });
     document.getElementById('btn-toggle-overlay').addEventListener('click', () => {
@@ -1112,8 +1188,8 @@
     document.getElementById('overlay-pos').addEventListener('change', () => syncPreview(playheadTime));
     document.getElementById('overlay-color').addEventListener('input', () => syncPreview(playheadTime));
     document.getElementById('btn-clear-project').addEventListener('click', () => {
-      if (!clips.length) return;
-      pushHistory(); clips = []; selectedClipId = null; playheadTime = 0;
+      if (!clips.length && !mediaAssets.length) return;
+      pushHistory(); clips = []; mediaAssets = []; selectedClipId = null; selectedAssetId = null; playheadTime = 0;
       recomputeDuration(); renderAll();
     });
 
