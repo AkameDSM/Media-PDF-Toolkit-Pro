@@ -30,9 +30,28 @@
     .lane-drop-highlight { outline: 2px solid #2dd4bf; outline-offset: -2px; background: rgba(45,212,191,0.1) !important; }
     #trim-ruler { display: block; cursor: ew-resize; user-select: none; touch-action: none; }
     .tool-tab.active { background: #14b8a6; color: #0b0d12; font-weight: 700; }
+    .drop-active { outline: 3px dashed #2dd4bf !important; outline-offset: -6px; background: rgba(45,212,191,0.08) !important; }
+    .crop-ratio-btn.active { background: #2dd4bf; color: #0b0d12; font-weight: 700; }
+    @keyframes splash-load {
+      0% { width: 0%; }
+      45% { width: 62%; }
+      85% { width: 92%; }
+      100% { width: 100%; }
+    }
+    .splash-bar-fill { animation: splash-load 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-900 dark:bg-[#0f131a] dark:text-slate-100 overflow-hidden">
+  <!-- Schermata di caricamento (Splash Screen) -->
+  <div id="splash-screen" class="fixed inset-0 z-[100] bg-[#0b0d12] flex flex-col items-center justify-center p-6 transition-opacity duration-500">
+    <div class="w-16 h-16 rounded-2xl bg-teal-400 text-slate-950 flex items-center justify-center text-3xl font-black shadow-[0_0_40px_rgba(45,212,191,0.35)] mb-5">M</div>
+    <h1 class="text-2xl font-bold tracking-tight text-white">Media & PDF Toolkit Pro</h1>
+    <p class="text-xs font-medium text-teal-400/90 mt-1.5 tracking-wide uppercase">Elaborazione 100% locale</p>
+    <div class="w-64 h-1.5 rounded-full bg-white/10 overflow-hidden mt-6">
+      <div class="splash-bar-fill h-full rounded-full bg-gradient-to-r from-teal-400 to-cyan-300"></div>
+    </div>
+  </div>
+
   <div class="flex h-screen w-screen overflow-hidden">
     <!-- Sidebar -->
     <aside id="sidebar" class="w-60 shrink-0 bg-white dark:bg-[#151a24] border-r border-slate-200 dark:border-white/10 flex flex-col transition-all duration-200 overflow-hidden">
@@ -46,7 +65,14 @@
       <nav class="flex-1 overflow-y-auto p-2.5 space-y-1 text-xs">
         <div class="sidebar-label px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Video & Audio</div>
         <button data-tab="editor" title="Editor Audio/Video" class="tool-tab active w-full text-left px-3 py-2 rounded-lg hover:bg-slate-200 dark:hover:bg-white/10 flex items-center gap-2.5"><span class="text-sm shrink-0">🎬</span><span class="sidebar-label truncate">Editor Audio/Video</span></button>
+        <button data-tab="media-split" title="Dividi Audio/Video" class="tool-tab w-full text-left px-3 py-2 rounded-lg hover:bg-slate-200 dark:hover:bg-white/10 flex items-center gap-2.5"><span class="text-sm shrink-0">🔪</span><span class="sidebar-label truncate">Dividi Audio/Video</span></button>
         <button data-tab="video-audio" title="Video → Audio (WAV)" class="tool-tab w-full text-left px-3 py-2 rounded-lg hover:bg-slate-200 dark:hover:bg-white/10 flex items-center gap-2.5"><span class="text-sm shrink-0">🎵</span><span class="sidebar-label truncate">Video → Audio (WAV)</span></button>
+        <button data-tab="video-extract" title="Video → Immagine" class="tool-tab w-full text-left px-3 py-2 rounded-lg hover:bg-slate-200 dark:hover:bg-white/10 flex items-center gap-2.5"><span class="text-sm shrink-0">📸</span><span class="sidebar-label truncate">Video → Immagine</span></button>
+        <button data-tab="gif-tools" title="GIF → Video & Velocità" class="tool-tab w-full text-left px-3 py-2 rounded-lg hover:bg-slate-200 dark:hover:bg-white/10 flex items-center gap-2.5"><span class="text-sm shrink-0">⚡</span><span class="sidebar-label truncate">GIF → Video / Velocità</span></button>
+        <div class="sidebar-label px-2 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Immagini</div>
+        <button data-tab="img-edit" title="Modifica Immagine" class="tool-tab w-full text-left px-3 py-2 rounded-lg hover:bg-slate-200 dark:hover:bg-white/10 flex items-center gap-2.5"><span class="text-sm shrink-0">🎨</span><span class="sidebar-label truncate">Modifica Immagine</span></button>
+        <button data-tab="img-recolor" title="Sostituisci Colore" class="tool-tab w-full text-left px-3 py-2 rounded-lg hover:bg-slate-200 dark:hover:bg-white/10 flex items-center gap-2.5"><span class="text-sm shrink-0">🌈</span><span class="sidebar-label truncate">Sostituisci Colore</span></button>
+        <button data-tab="img-merge" title="Unisci Immagini" class="tool-tab w-full text-left px-3 py-2 rounded-lg hover:bg-slate-200 dark:hover:bg-white/10 flex items-center gap-2.5"><span class="text-sm shrink-0">🧩</span><span class="sidebar-label truncate">Unisci Immagini</span></button>
         <div class="sidebar-label px-2 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">PDF Base</div>
         <button data-tab="pdf-merge" title="Unisci PDF" class="tool-tab w-full text-left px-3 py-2 rounded-lg hover:bg-slate-200 dark:hover:bg-white/10 flex items-center gap-2.5"><span class="text-sm shrink-0">📎</span><span class="sidebar-label truncate">Unisci PDF</span></button>
         <button data-tab="pdf-split" title="Dividi PDF" class="tool-tab w-full text-left px-3 py-2 rounded-lg hover:bg-slate-200 dark:hover:bg-white/10 flex items-center gap-2.5"><span class="text-sm shrink-0">✂️</span><span class="sidebar-label truncate">Dividi PDF</span></button>
@@ -59,16 +85,14 @@
         <button data-tab="pdf-sign" title="Firma / Timbro" class="tool-tab w-full text-left px-3 py-2 rounded-lg hover:bg-slate-200 dark:hover:bg-white/10 flex items-center gap-2.5"><span class="text-sm shrink-0">✍️</span><span class="sidebar-label truncate">Firma / Timbro</span></button>
         <button data-tab="pdf-protect" title="Proteggi & Pulisci" class="tool-tab w-full text-left px-3 py-2 rounded-lg hover:bg-slate-200 dark:hover:bg-white/10 flex items-center gap-2.5"><span class="text-sm shrink-0">🔒</span><span class="sidebar-label truncate">Proteggi & Pulisci</span></button>
         <div class="sidebar-label px-2 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Extra</div>
-        <button data-tab="chromalab" title="ChromaLab 3D" class="tool-tab w-full text-left px-3 py-2 rounded-lg hover:bg-slate-200 dark:hover:bg-white/10 flex items-center gap-2.5"><span class="text-sm shrink-0">🎨</span><span class="sidebar-label truncate">ChromaLab 3D</span></button>
+        <button data-tab="chromalab" title="ChromaLab 3D" class="tool-tab w-full text-left px-3 py-2 rounded-lg hover:bg-slate-200 dark:hover:bg-white/10 flex items-center gap-2.5"><span class="text-sm shrink-0">🧪</span><span class="sidebar-label truncate">ChromaLab 3D</span></button>
       </nav>
-      <div class="sidebar-label p-3 border-t border-slate-200 dark:border-white/10 text-[11px] text-slate-400">
-        Elaborazione 100% locale
-      </div>
     </aside>
 
     <!-- Main Area -->
     <main id="main-area" class="relative flex-1 flex flex-col min-w-0 overflow-hidden">
       <button id="sidebar-open-btn" title="Apri barra laterale" class="hidden fixed top-2.5 left-2.5 z-50 w-9 h-9 rounded-lg bg-teal-500 text-slate-950 flex items-center justify-center font-black shadow-lg hover:bg-teal-400">☰</button>
+
       <!-- ==================== TAB: EDITOR AUDIO/VIDEO ==================== -->
       <section id="tab-editor" class="tab-panel flex-1 flex flex-col min-h-0">
         <header id="editor-header" class="h-12 shrink-0 px-4 bg-white dark:bg-[#151a24] border-b border-slate-200 dark:border-white/10 flex items-center justify-between gap-3 transition-all">
@@ -86,7 +110,6 @@
 
         <div id="trim-workspace" class="flex-1 flex flex-col min-h-0 overflow-hidden">
           <div class="flex-1 grid grid-cols-1 lg:grid-cols-2 min-h-[240px] border-b border-slate-200 dark:border-white/10">
-            <!-- Left: Media Bin -->
             <div class="flex flex-col bg-slate-50 dark:bg-[#12161f] border-r border-slate-200 dark:border-white/10 min-h-0">
               <div class="px-3 py-2 border-b border-slate-200 dark:border-white/10 flex items-center justify-between text-xs">
                 <span class="font-semibold">Media & Libreria</span>
@@ -114,7 +137,6 @@
               </div>
             </div>
 
-            <!-- Right: Filmora-style Preview Monitor -->
             <div class="flex flex-col bg-slate-200 dark:bg-black min-h-0">
               <div id="trim-monitor-stage" class="flex-1 relative flex items-center justify-center overflow-hidden bg-slate-200 dark:bg-black min-h-[160px]">
                 <div id="monitor-empty" class="text-xs text-slate-500 dark:text-slate-400">Nessun media al cursore</div>
@@ -144,7 +166,6 @@
             </div>
           </div>
 
-          <!-- Lower Full-width Timeline -->
           <div class="h-[270px] shrink-0 flex flex-col bg-white dark:bg-[#12161f]">
             <div class="h-10 shrink-0 px-3 bg-slate-50 dark:bg-[#181e2a] border-b border-slate-200 dark:border-white/10 flex items-center justify-between gap-2 text-xs overflow-x-auto">
               <div class="flex items-center gap-1">
@@ -199,6 +220,50 @@
         </div>
       </section>
 
+      <!-- ==================== TAB: DIVIDI AUDIO/VIDEO ==================== -->
+      <section id="tab-media-split" class="tab-panel hidden flex-1 overflow-y-auto p-6">
+        <div class="max-w-2xl mx-auto space-y-5">
+          <div>
+            <h1 class="text-2xl font-bold tracking-tight">🔪 Dividi Audio / Video</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Dividi rapidamente un file audio o video in parti uguali (es. 2, 3...) oppure ai timestamp scelti da te. 100% locale.</p>
+          </div>
+          <label for="msplit-input" class="pdf-dropzone block p-8 rounded-2xl border-2 border-dashed border-slate-300 dark:border-white/15 bg-white dark:bg-[#151a24] hover:border-teal-400 dark:hover:border-teal-400 text-center cursor-pointer transition-all shadow-sm">
+            <div class="text-4xl mb-2">🔪</div>
+            <div class="text-sm font-semibold">Trascina qui un file video o audio oppure clicca per sfogliare</div>
+            <div class="text-xs text-slate-400 mt-1">Supporta MP4, WebM, MOV, MP3, WAV, M4A</div>
+            <div class="dz-filename mt-3 text-xs font-medium text-teal-500"></div>
+            <input id="msplit-input" type="file" accept="video/*,audio/*" class="hidden" />
+          </label>
+          <div id="msplit-info" class="hidden px-4 py-2.5 rounded-xl bg-white dark:bg-[#151a24] border border-slate-200 dark:border-white/10 text-xs flex items-center justify-between">
+            <span id="msplit-file-meta" class="font-medium text-slate-600 dark:text-slate-300"></span>
+            <span id="msplit-duration-badge" class="font-mono font-bold text-teal-400"></span>
+          </div>
+          <div class="p-4 rounded-2xl bg-white dark:bg-[#151a24] border border-slate-200 dark:border-white/10 space-y-4">
+            <div class="flex gap-2">
+              <button type="button" id="msplit-mode-equal" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-teal-400 text-slate-950 transition">Parti uguali</button>
+              <button type="button" id="msplit-mode-custom" class="flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-slate-200 dark:bg-white/10 hover:bg-slate-300 dark:hover:bg-white/15 transition">Ai timestamp</button>
+            </div>
+            <div id="msplit-panel-equal" class="space-y-2">
+              <label class="text-xs font-semibold text-slate-500 dark:text-slate-300">In quante parti vuoi dividere il file?</label>
+              <div class="flex items-center gap-2">
+                <input id="msplit-parts" type="number" min="2" max="50" value="2" class="w-24 px-3 py-2 rounded-xl bg-slate-100 dark:bg-black/40 border border-slate-300 dark:border-white/10 text-sm font-mono focus:outline-none focus:border-teal-400" />
+                <button type="button" data-quick-parts="2" class="msplit-quick px-3 py-2 rounded-xl bg-slate-200 dark:bg-white/10 hover:bg-teal-500/20 text-xs font-semibold">2</button>
+                <button type="button" data-quick-parts="3" class="msplit-quick px-3 py-2 rounded-xl bg-slate-200 dark:bg-white/10 hover:bg-teal-500/20 text-xs font-semibold">3</button>
+                <button type="button" data-quick-parts="4" class="msplit-quick px-3 py-2 rounded-xl bg-slate-200 dark:bg-white/10 hover:bg-teal-500/20 text-xs font-semibold">4</button>
+              </div>
+            </div>
+            <div id="msplit-panel-custom" class="hidden space-y-2">
+              <label class="text-xs font-semibold text-slate-500 dark:text-slate-300">Timestamp di taglio (separati da virgola)</label>
+              <input id="msplit-timestamps" type="text" placeholder="Es: 00:30, 01:15, 02:45 oppure 30, 75, 165" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-black/40 border border-slate-300 dark:border-white/10 text-sm font-mono focus:outline-none focus:border-teal-400" />
+              <div class="text-[11px] text-slate-400">Ogni timestamp crea un punto di taglio. Formato supportato: <code>SS</code>, <code>MM:SS</code> o <code>HH:MM:SS</code>.</div>
+            </div>
+          </div>
+          <button id="msplit-btn" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-teal-400 hover:bg-teal-300 text-slate-950 font-bold text-sm shadow-sm transition">Dividi Ora</button>
+          <div id="msplit-status" class="text-xs font-medium text-teal-500"></div>
+          <div id="msplit-results" class="space-y-2"></div>
+        </div>
+      </section>
+
       <!-- ==================== TAB: VIDEO -> AUDIO (WAV) ==================== -->
       <section id="tab-video-audio" class="tab-panel hidden flex-1 overflow-y-auto p-6">
         <div class="max-w-2xl mx-auto space-y-5">
@@ -215,6 +280,334 @@
           </label>
           <button id="v2a-btn" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-teal-400 hover:bg-teal-300 text-slate-950 font-bold text-sm shadow-sm transition">Estrai e Scarica WAV</button>
           <div id="v2a-status" class="text-xs font-medium text-teal-500"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB: VIDEO -> IMMAGINE ==================== -->
+      <section id="tab-video-extract" class="tab-panel hidden flex-1 overflow-y-auto p-6">
+        <div class="max-w-3xl mx-auto space-y-5">
+          <div>
+            <h1 class="text-2xl font-bold tracking-tight">📸 Video → Immagine</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Scorri qualsiasi video, scegli il fotogramma perfetto e salvalo in PNG o JPG.</p>
+          </div>
+          <label for="vext-input" class="pdf-dropzone block p-6 rounded-2xl border-2 border-dashed border-slate-300 dark:border-white/15 bg-white dark:bg-[#151a24] hover:border-teal-400 text-center cursor-pointer transition">
+            <div class="text-3xl mb-1">🎬</div>
+            <div class="text-sm font-semibold">Trascina qui o carica un video (MP4, WebM, MOV)</div>
+            <div class="dz-filename mt-2 text-xs font-medium text-teal-500"></div>
+            <input id="vext-input" type="file" accept="video/*" class="hidden" />
+          </label>
+          <div id="vext-stage" class="hidden space-y-3 p-4 rounded-2xl bg-white dark:bg-[#151a24] border border-slate-200 dark:border-white/10">
+            <video id="vext-video" controls class="w-full max-h-[420px] rounded-xl bg-black"></video>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <select id="vext-format" class="px-3 py-2 rounded-lg bg-slate-100 dark:bg-black/40 border border-slate-300 dark:border-white/10">
+                <option value="image/png">PNG (Qualità massima)</option>
+                <option value="image/jpeg">JPG</option>
+              </select>
+              <button id="vext-save-btn" class="px-5 py-2 rounded-xl bg-teal-400 hover:bg-teal-300 text-slate-950 font-bold">Salva Fotogramma Corrente</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB: GIF -> VIDEO & VELOCITA ==================== -->
+      <section id="tab-gif-tools" class="tab-panel hidden flex-1 overflow-y-auto p-6">
+        <div class="max-w-2xl mx-auto space-y-5">
+          <div>
+            <h1 class="text-2xl font-bold tracking-tight">⚡ GIF → Video & Velocità</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Carica una GIF animata, scegli la velocità (0.5x – 3x) e convertila in un video WebM fluido.</p>
+          </div>
+          <label for="gif-input" class="pdf-dropzone block p-8 rounded-2xl border-2 border-dashed border-slate-300 dark:border-white/15 bg-white dark:bg-[#151a24] hover:border-teal-400 text-center cursor-pointer transition">
+            <div class="text-4xl mb-2">⚡</div>
+            <div class="text-sm font-semibold">Trascina qui o carica una GIF animata</div>
+            <div class="dz-filename mt-2 text-xs font-medium text-teal-500"></div>
+            <input id="gif-input" type="file" accept="image/gif" class="hidden" />
+          </label>
+          <div id="gif-stage" class="hidden p-4 rounded-2xl bg-white dark:bg-[#151a24] border border-slate-200 dark:border-white/10 space-y-3 text-xs">
+            <img id="gif-preview" class="max-h-64 mx-auto rounded-lg" alt="GIF preview" />
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <label class="flex items-center gap-2 font-semibold">Velocità: <input id="gif-speed" type="range" min="0.5" max="3" step="0.25" value="1" class="w-28 accent-teal-400" /> <span id="gif-speed-val" class="font-mono text-teal-400">1x</span></label>
+              <label class="flex items-center gap-2 font-semibold">Durata output: <input id="gif-dur" type="number" min="1" max="30" value="4" class="w-16 px-2 py-1 rounded bg-slate-100 dark:bg-black/40 border border-slate-300 dark:border-white/10" />s</label>
+              <button id="gif-convert-btn" class="px-5 py-2 rounded-xl bg-teal-400 hover:bg-teal-300 text-slate-950 font-bold">Esporta come Video (WebM)</button>
+            </div>
+            <div id="gif-status" class="text-teal-500 font-medium"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB: MODIFICA IMMAGINE (ALL-IN-ONE STUDIO) ==================== -->
+      <section id="tab-img-edit" class="tab-panel hidden flex-1 flex flex-col min-h-0 overflow-hidden">
+        <div class="shrink-0 px-4 py-2.5 bg-white dark:bg-[#151a24] border-b border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-sm font-bold tracking-tight mr-1">🎨 Modifica Immagine</h1>
+            <label for="iedit-input" class="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-white/10 hover:bg-teal-500/20 font-semibold cursor-pointer">+ Carica Immagine</label>
+            <input id="iedit-input" type="file" accept="image/*" class="hidden" />
+            <button type="button" id="iedit-reset" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 font-medium">Reset</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="iedit-format" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-black/40 border border-slate-300 dark:border-white/10 text-xs">
+              <option value="image/png">PNG</option>
+              <option value="image/jpeg">JPG (Comprimi)</option>
+              <option value="image/webp">WebP (Comprimi)</option>
+            </select>
+            <label class="flex items-center gap-1 text-[11px] text-slate-400">
+              Qualità
+              <input id="iedit-quality" type="range" min="0.1" max="1" step="0.05" value="0.9" class="w-16 accent-teal-400" />
+              <span id="iedit-quality-val" class="w-8 font-mono">90%</span>
+            </label>
+            <button type="button" id="iedit-save" class="px-3.5 py-1.5 rounded-lg bg-teal-400 hover:bg-teal-300 text-slate-950 font-bold shadow-sm">Scarica</button>
+          </div>
+        </div>
+
+        <div class="flex-1 flex min-h-0 overflow-hidden">
+          <div class="w-72 shrink-0 bg-slate-50 dark:bg-[#12161f] border-r border-slate-200 dark:border-white/10 overflow-y-auto p-3 space-y-3 text-xs">
+            <!-- Blur & Brighten -->
+            <div class="p-3 rounded-xl bg-white dark:bg-[#181e2a] border border-slate-200 dark:border-white/10 space-y-2.5">
+              <div class="font-bold text-[11px] uppercase tracking-wider text-teal-400">✨ Sfoca & Luminosità</div>
+              <label class="block space-y-1">
+                <div class="flex justify-between"><span>Luminosità</span><span id="iedit-bright-val" class="font-mono">100%</span></div>
+                <input id="iedit-bright" type="range" min="20" max="250" value="100" class="w-full accent-teal-400" />
+              </label>
+              <label class="block space-y-1">
+                <div class="flex justify-between"><span>Sfoca tutto (Blur)</span><span id="iedit-blur-val" class="font-mono">0px</span></div>
+                <input id="iedit-blur" type="range" min="0" max="25" value="0" class="w-full accent-teal-400" />
+              </label>
+              <div class="pt-1 border-t border-slate-200 dark:border-white/10 space-y-1.5">
+                <label class="flex items-center gap-2 cursor-pointer font-medium">
+                  <input id="iedit-area-blur-mode" type="checkbox" class="accent-teal-400" />
+                  <span>Trascina per sfocare un'area / volto</span>
+                </label>
+                <button type="button" id="iedit-clear-blurs" class="w-full py-1 rounded-lg bg-slate-200 dark:bg-white/10 hover:bg-rose-500/20 text-[11px]">Pulisci aree sfocate</button>
+              </div>
+            </div>
+
+            <!-- Rotate & Flip -->
+            <div class="p-3 rounded-xl bg-white dark:bg-[#181e2a] border border-slate-200 dark:border-white/10 space-y-2">
+              <div class="font-bold text-[11px] uppercase tracking-wider text-teal-400">🔄 Ruota & Specchia</div>
+              <div class="grid grid-cols-4 gap-1.5">
+                <button type="button" id="iedit-rot-l" class="py-1.5 rounded-lg bg-slate-200 dark:bg-white/10 hover:bg-teal-500/20 font-bold" title="Ruota -90°">↺</button>
+                <button type="button" id="iedit-rot-r" class="py-1.5 rounded-lg bg-slate-200 dark:bg-white/10 hover:bg-teal-500/20 font-bold" title="Ruota +90°">↻</button>
+                <button type="button" id="iedit-flip-h" class="py-1.5 rounded-lg bg-slate-200 dark:bg-white/10 hover:bg-teal-500/20 font-bold" title="Specchia Orizzontale">↔</button>
+                <button type="button" id="iedit-flip-v" class="py-1.5 rounded-lg bg-slate-200 dark:bg-white/10 hover:bg-teal-500/20 font-bold" title="Specchia Verticale">↕</button>
+              </div>
+            </div>
+
+            <!-- Resize with Aspect Ratio Lock -->
+            <div class="p-3 rounded-xl bg-white dark:bg-[#181e2a] border border-slate-200 dark:border-white/10 space-y-2">
+              <div class="font-bold text-[11px] uppercase tracking-wider text-teal-400">📐 Ridimensiona</div>
+              <label class="flex items-center gap-2 cursor-pointer font-medium text-[11px]">
+                <input id="iedit-keep-ratio" type="checkbox" checked class="accent-teal-400" />
+                <span>Mantieni proporzioni (Ratio)</span>
+              </label>
+              <div class="flex items-center gap-1.5">
+                <input id="iedit-w" type="number" placeholder="Largh" class="w-20 px-2 py-1 rounded bg-slate-100 dark:bg-black/40 border border-slate-300 dark:border-white/10" />
+                <span>×</span>
+                <input id="iedit-h" type="number" placeholder="Alt" class="w-20 px-2 py-1 rounded bg-slate-100 dark:bg-black/40 border border-slate-300 dark:border-white/10" />
+                <button type="button" id="iedit-apply-resize" class="flex-1 py-1 rounded bg-teal-400 text-slate-950 font-bold">OK</button>
+              </div>
+            </div>
+
+            <!-- Remove / Change Background -->
+            <div class="p-3 rounded-xl bg-white dark:bg-[#181e2a] border border-slate-200 dark:border-white/10 space-y-2.5">
+              <div class="font-bold text-[11px] uppercase tracking-wider text-teal-400">🪄 Rimuovi / Cambia Sfondo</div>
+              <div class="flex items-center gap-2">
+                <input id="iedit-bg-key" type="color" value="#ffffff" class="w-8 h-7 rounded border-0 bg-transparent cursor-pointer shrink-0" title="Colore di sfondo da rimuovere/sostituire" />
+                <button type="button" id="iedit-bg-eyedropper" class="flex-1 py-1.5 px-2 rounded-lg bg-slate-200 dark:bg-white/10 hover:bg-teal-500/20 font-semibold text-[11px] transition">💧 Preleva</button>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] text-slate-400">Modalità:</span>
+                <div class="flex gap-1 flex-1">
+                  <button type="button" id="iedit-bg-mode-none" class="flex-1 py-1 rounded-lg bg-teal-400 text-slate-950 font-bold text-[10px]">Off</button>
+                  <button type="button" id="iedit-bg-remove" class="flex-1 py-1 rounded-lg bg-slate-200 dark:bg-white/10 hover:bg-teal-500/20 font-semibold text-[10px]">Trasp.</button>
+                  <button type="button" id="iedit-bg-replace" class="flex-1 py-1 rounded-lg bg-slate-200 dark:bg-white/10 hover:bg-teal-500/20 font-semibold text-[10px]">Cambia</button>
+                </div>
+              </div>
+              <label class="flex items-center justify-between gap-2 text-[11px]">
+                <span>Nuovo colore sfondo:</span>
+                <input id="iedit-bg-new" type="color" value="#1e293b" class="w-7 h-6 rounded border-0 bg-transparent cursor-pointer" />
+              </label>
+              <label class="block space-y-1">
+                <div class="flex justify-between"><span>Tolleranza colore</span><span id="iedit-tol-val" class="font-mono">35</span></div>
+                <input id="iedit-tol" type="range" min="5" max="180" value="35" class="w-full accent-teal-400" />
+              </label>
+              <label class="block space-y-1">
+                <div class="flex justify-between"><span>Sfumatura bordi (Soft)</span><span id="iedit-bg-soft-val" class="font-mono">20</span></div>
+                <input id="iedit-bg-soft" type="range" min="0" max="100" value="20" class="w-full accent-teal-400" />
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer font-medium text-[11px]">
+                <input id="iedit-bg-flood" type="checkbox" checked class="accent-teal-400" />
+                <span>Solo sfondo esterno (Flood fill)</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer font-medium text-[11px]">
+                <input id="iedit-bg-preserve-l" type="checkbox" checked class="accent-teal-400" />
+                <span>Mantieni ombre e luci (HSL)</span>
+              </label>
+            </div>
+
+            <!-- Watermark -->
+            <div class="p-3 rounded-xl bg-white dark:bg-[#181e2a] border border-slate-200 dark:border-white/10 space-y-2">
+              <div class="font-bold text-[11px] uppercase tracking-wider text-teal-400">💧 Filigrana (Watermark)</div>
+              <input id="iedit-wm-text" type="text" placeholder="Testo filigrana..." class="w-full px-2.5 py-1.5 rounded bg-slate-100 dark:bg-black/40 border border-slate-300 dark:border-white/10" />
+              <div class="flex items-center justify-between gap-2">
+                <input id="iedit-wm-color" type="color" value="#ffffff" class="w-7 h-7 rounded border-0 bg-transparent cursor-pointer" />
+                <input id="iedit-wm-size" type="number" min="12" max="200" value="42" class="w-20 px-2 py-1 rounded bg-slate-100 dark:bg-black/40 border border-slate-300 dark:border-white/10" title="Dimensione px" />
+                <span class="text-[11px] text-slate-400">px</span>
+              </div>
+            </div>
+
+            <!-- Taglia Immagine (Sempre attivo, pulsanti ratio a pillole) -->
+            <div class="p-3 rounded-xl bg-white dark:bg-[#181e2a] border border-slate-200 dark:border-white/10 space-y-2.5">
+              <div class="font-bold text-[11px] uppercase tracking-wider text-teal-400">✂️ Taglia Immagine</div>
+              <div class="text-[11px] text-slate-400">Trascina direttamente sull'anteprima per ritagliare:</div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button type="button" data-ratio="free" class="crop-ratio-btn active py-1.5 rounded-lg bg-slate-200 dark:bg-white/10 hover:bg-teal-500/20 text-[11px] transition">Libero</button>
+                <button type="button" data-ratio="1.7777778" class="crop-ratio-btn py-1.5 rounded-lg bg-slate-200 dark:bg-white/10 hover:bg-teal-500/20 text-[11px] transition">16:9</button>
+                <button type="button" data-ratio="0.5625" class="crop-ratio-btn py-1.5 rounded-lg bg-slate-200 dark:bg-white/10 hover:bg-teal-500/20 text-[11px] transition">9:16</button>
+                <button type="button" data-ratio="1.3333333" class="crop-ratio-btn py-1.5 rounded-lg bg-slate-200 dark:bg-white/10 hover:bg-teal-500/20 text-[11px] transition">4:3</button>
+                <button type="button" data-ratio="1" class="crop-ratio-btn py-1.5 rounded-lg bg-slate-200 dark:bg-white/10 hover:bg-teal-500/20 text-[11px] transition">1:1</button>
+                <button type="button" data-ratio="2.3333333" class="crop-ratio-btn py-1.5 rounded-lg bg-slate-200 dark:bg-white/10 hover:bg-teal-500/20 text-[11px] transition">21:9</button>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button type="button" id="iedit-crop-apply" class="py-1.5 rounded-lg bg-teal-400 text-slate-950 font-bold hover:bg-teal-300">Applica ritaglio</button>
+                <button type="button" id="iedit-crop-cancel" class="py-1.5 rounded-lg bg-slate-200 dark:bg-white/10 hover:bg-rose-500/20 font-medium">Annulla</button>
+                <button type="button" id="iedit-cut-4" class="py-1.5 rounded-lg bg-slate-200 dark:bg-white/10 hover:bg-teal-500/20 font-medium">4 Parti (2×2)</button>
+                <button type="button" id="iedit-cut-circle" class="py-1.5 rounded-lg bg-slate-200 dark:bg-white/10 hover:bg-teal-500/20 font-medium">⭕ Cerchio</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="iedit-drop-area" class="flex-1 overflow-auto bg-slate-200 dark:bg-[#0b0d12] flex flex-col items-center justify-center p-6 transition-colors">
+            <canvas id="iedit-canvas" width="800" height="500" class="max-w-full max-h-full shadow-2xl border border-slate-300 dark:border-white/15 rounded-sm touch-none cursor-crosshair" style="background-image: linear-gradient(45deg, #334155 25%, transparent 25%), linear-gradient(-45deg, #334155 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #334155 75%), linear-gradient(-45deg, transparent 75%, #334155 75%); background-size: 20px 20px; background-position: 0 0, 0 10px, 10px -10px, -10px 0px;"></canvas>
+            <div class="mt-2 text-[11px] text-slate-400">Trascina qui un'immagine per modificarla · Trascina sull'immagine per ritagliare</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB: SOSTITUISCI COLORE ==================== -->
+      <section id="tab-img-recolor" class="tab-panel hidden flex-1 flex flex-col min-h-0 overflow-hidden">
+        <div class="shrink-0 px-4 py-2.5 bg-white dark:bg-[#151a24] border-b border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-sm font-bold tracking-tight mr-1">🌈 Sostituisci Colore</h1>
+            <label for="recolor-input" class="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-white/10 hover:bg-teal-500/20 font-semibold cursor-pointer">+ Carica Immagine</label>
+            <input id="recolor-input" type="file" accept="image/*" class="hidden" />
+            <button type="button" id="recolor-reset" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 font-medium">Reset</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="recolor-format" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-black/40 border border-slate-300 dark:border-white/10 text-xs">
+              <option value="image/png">PNG</option>
+              <option value="image/jpeg">JPG</option>
+              <option value="image/webp">WebP</option>
+            </select>
+            <button type="button" id="recolor-save" class="px-3.5 py-1.5 rounded-lg bg-teal-400 hover:bg-teal-300 text-slate-950 font-bold shadow-sm">Scarica</button>
+          </div>
+        </div>
+
+        <div class="flex-1 flex min-h-0 overflow-hidden">
+          <div class="w-72 shrink-0 bg-slate-50 dark:bg-[#12161f] border-r border-slate-200 dark:border-white/10 overflow-y-auto p-3 space-y-3 text-xs">
+            <div class="p-3 rounded-xl bg-white dark:bg-[#181e2a] border border-slate-200 dark:border-white/10 space-y-2.5">
+              <div class="font-bold text-[11px] uppercase tracking-wider text-teal-400">1. Colore da sostituire</div>
+              <div class="flex items-center gap-2">
+                <input id="recolor-from" type="color" value="#ff0000" class="w-9 h-8 rounded border-0 bg-transparent cursor-pointer shrink-0" />
+                <button type="button" id="recolor-eyedropper" class="flex-1 py-1.5 px-2.5 rounded-lg bg-slate-200 dark:bg-white/10 hover:bg-teal-500/20 font-semibold transition">💧 Preleva dall'immagine</button>
+              </div>
+            </div>
+            <div class="p-3 rounded-xl bg-white dark:bg-[#181e2a] border border-slate-200 dark:border-white/10 space-y-2.5">
+              <div class="font-bold text-[11px] uppercase tracking-wider text-teal-400">2. Nuovo colore</div>
+              <div class="flex items-center gap-2">
+                <input id="recolor-to" type="color" value="#2563eb" class="w-9 h-8 rounded border-0 bg-transparent cursor-pointer shrink-0" />
+                <span id="recolor-to-hex" class="font-mono text-slate-400">#2563eb</span>
+              </div>
+            </div>
+            <div class="p-3 rounded-xl bg-white dark:bg-[#181e2a] border border-slate-200 dark:border-white/10 space-y-2.5">
+              <div class="font-bold text-[11px] uppercase tracking-wider text-teal-400">3. Precisione & Luci</div>
+              <label class="block space-y-1">
+                <div class="flex justify-between"><span>Tolleranza</span><span id="recolor-tol-val" class="font-mono">45</span></div>
+                <input id="recolor-tol" type="range" min="5" max="200" value="45" class="w-full accent-teal-400" />
+              </label>
+              <label class="block space-y-1">
+                <div class="flex justify-between"><span>Sfumatura bordi (Soft)</span><span id="recolor-soft-val" class="font-mono">25</span></div>
+                <input id="recolor-soft" type="range" min="0" max="100" value="25" class="w-full accent-teal-400" />
+              </label>
+              <label class="flex items-center gap-2 pt-1 cursor-pointer font-medium">
+                <input id="recolor-preserve-l" type="checkbox" checked class="accent-teal-400" />
+                <span>Mantieni ombre e luci (HSL)</span>
+              </label>
+            </div>
+            <div class="p-3 rounded-xl bg-white dark:bg-[#181e2a] border border-slate-200 dark:border-white/10 text-[11px] text-slate-400 leading-relaxed">
+              Clicca <strong>💧 Preleva dall'immagine</strong> e poi clicca sul colore nell'anteprima per selezionarlo. I cursori aggiornano il risultato in tempo reale.
+            </div>
+          </div>
+
+          <div id="recolor-drop-area" class="flex-1 overflow-auto bg-slate-200 dark:bg-[#0b0d12] flex flex-col items-center justify-center p-6 transition-colors">
+            <canvas id="recolor-canvas" width="800" height="500" class="max-w-full max-h-full shadow-2xl border border-slate-300 dark:border-white/15 rounded-sm touch-none" style="background-image: linear-gradient(45deg, #334155 25%, transparent 25%), linear-gradient(-45deg, #334155 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #334155 75%), linear-gradient(-45deg, transparent 75%, #334155 75%); background-size: 20px 20px; background-position: 0 0, 0 10px, 10px -10px, -10px 0px;"></canvas>
+            <div class="mt-2 text-[11px] text-slate-400">Trascina qui un'immagine per sostituire un colore</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB: UNISCI IMMAGINI (COLLAGE LIBERO) ==================== -->
+      <section id="tab-img-merge" class="tab-panel hidden flex-1 flex flex-col min-h-0 overflow-hidden">
+        <div class="shrink-0 px-4 py-2.5 bg-white dark:bg-[#151a24] border-b border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-sm font-bold tracking-tight mr-1">🧩 Unisci Immagini</h1>
+            <label for="imgmerge-input" class="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-white/10 hover:bg-teal-500/20 font-semibold cursor-pointer">+ Aggiungi Immagini</label>
+            <input id="imgmerge-input" type="file" accept="image/*" multiple class="hidden" />
+            <span class="w-px h-4 bg-slate-300 dark:bg-white/15"></span>
+            <button type="button" id="imgmerge-layout-h" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-white/10 hover:bg-slate-300 dark:hover:bg-white/15" title="Affianca in orizzontale">↔ Orizzontale</button>
+            <button type="button" id="imgmerge-layout-v" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-white/10 hover:bg-slate-300 dark:hover:bg-white/15" title="Impila in verticale">↕ Verticale</button>
+            <button type="button" id="imgmerge-layout-grid" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-white/10 hover:bg-slate-300 dark:hover:bg-white/15" title="Disponi in griglia">▦ Griglia</button>
+            <button type="button" id="imgmerge-fit" class="px-2.5 py-1 rounded-lg bg-teal-500/15 text-teal-400 hover:bg-teal-500/25 font-semibold" title="Ritaglia la tela allo spazio occupato dalle immagini">✂ Adatta tela</button>
+            <span class="w-px h-4 bg-slate-300 dark:bg-white/15"></span>
+            <label class="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+              Tela
+              <input id="imgmerge-w" type="number" min="100" max="6000" value="1200" class="w-16 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-black/40 border border-slate-300 dark:border-white/10 text-center" />
+              ×
+              <input id="imgmerge-h" type="number" min="100" max="6000" value="800" class="w-16 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-black/40 border border-slate-300 dark:border-white/10 text-center" />
+            </label>
+            <label class="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400" title="Colore di sfondo">
+              Sfondo
+              <input id="imgmerge-bg" type="color" value="#1e293b" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent" />
+            </label>
+            <label class="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400 cursor-pointer">
+              <input id="imgmerge-transparent" type="checkbox" class="accent-teal-400" /> Trasp.
+            </label>
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-300 cursor-pointer" title="Ritaglia automaticamente lo spazio vuoto al salvataggio">
+              <input id="imgmerge-autocrop" type="checkbox" checked class="accent-teal-400" /> Ritaglio auto
+            </label>
+            <select id="imgmerge-format" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-black/40 border border-slate-300 dark:border-white/10 text-xs">
+              <option value="image/png">PNG</option>
+              <option value="image/jpeg">JPG</option>
+              <option value="image/webp">WebP</option>
+            </select>
+            <button type="button" id="imgmerge-export" class="px-3.5 py-1.5 rounded-lg bg-teal-400 hover:bg-teal-300 text-slate-950 font-bold shadow-sm">Salva Immagine</button>
+          </div>
+        </div>
+
+        <div class="flex-1 flex min-h-0 overflow-hidden">
+          <div class="w-64 shrink-0 bg-slate-50 dark:bg-[#12161f] border-r border-slate-200 dark:border-white/10 flex flex-col min-h-0 p-3 gap-3 overflow-y-auto text-xs">
+            <div id="imgmerge-layer-ctrl" class="p-3 rounded-xl bg-white dark:bg-[#181e2a] border border-slate-200 dark:border-white/10 space-y-2.5">
+              <div class="font-semibold text-[11px] uppercase tracking-wider text-slate-400">Immagine selezionata</div>
+              <div class="flex gap-1.5">
+                <button type="button" id="imgmerge-front" class="flex-1 py-1.5 rounded-lg bg-slate-200 dark:bg-white/10 hover:bg-teal-500/20 font-medium">▲ Avanti</button>
+                <button type="button" id="imgmerge-back" class="flex-1 py-1.5 rounded-lg bg-slate-200 dark:bg-white/10 hover:bg-teal-500/20 font-medium">▼ Indietro</button>
+              </div>
+              <label class="block space-y-1">
+                <div class="flex justify-between text-[11px] text-slate-400"><span>Opacità</span><span id="imgmerge-opacity-val">100%</span></div>
+                <input id="imgmerge-opacity" type="range" min="0.1" max="1" step="0.05" value="1" class="w-full accent-teal-400" />
+              </label>
+              <button type="button" id="imgmerge-del" class="w-full py-1.5 rounded-lg bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 font-semibold">🗑 Rimuovi selezionata</button>
+            </div>
+            <div class="space-y-1.5">
+              <div class="font-semibold text-[11px] uppercase tracking-wider text-slate-400 px-1">Livelli (trascina sulla tela)</div>
+              <div id="imgmerge-layers-list" class="space-y-1.5"></div>
+            </div>
+            <button type="button" id="imgmerge-clear" class="mt-auto py-1.5 rounded-lg bg-slate-200 dark:bg-white/10 hover:bg-rose-500/20 hover:text-rose-400 text-[11px] font-medium">Svuota tela</button>
+          </div>
+          <div id="imgmerge-drop-area" class="flex-1 overflow-auto bg-slate-200 dark:bg-[#0b0d12] flex flex-col items-center justify-center p-6 transition-colors">
+            <canvas id="imgmerge-canvas" width="1200" height="800" class="max-w-full max-h-full shadow-2xl border border-slate-300 dark:border-white/15 cursor-move rounded-sm touch-none" style="background-image: linear-gradient(45deg, #334155 25%, transparent 25%), linear-gradient(-45deg, #334155 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #334155 75%), linear-gradient(-45deg, transparent 75%, #334155 75%); background-size: 20px 20px; background-position: 0 0, 0 10px, 10px -10px, -10px 0px;"></canvas>
+            <div class="mt-2 text-[11px] text-slate-400">Trascina qui una o più immagini per aggiungerle alla tela</div>
+          </div>
         </div>
       </section>
 
@@ -437,7 +830,7 @@
       <!-- ==================== TAB: CHROMALAB 3D ==================== -->
       <section id="tab-chromalab" class="tab-panel hidden flex-1 flex flex-col min-h-0 bg-[#0b0d12]">
         <div class="px-4 py-2 bg-[#151a24] border-b border-white/10 flex items-center justify-between text-xs">
-          <span class="font-semibold text-slate-200">🎨 ChromaLab 3D — Acrylic Paint Mixer</span>
+          <span class="font-semibold text-slate-200">🧪 ChromaLab 3D — Acrylic Paint Mixer</span>
           <a href="ChromaLab.html" target="_blank" class="px-3 py-1 rounded-lg bg-teal-400 hover:bg-teal-300 text-slate-950 font-bold">Apri in nuova scheda</a>
         </div>
         <div class="relative flex-1 min-h-0">
@@ -448,6 +841,17 @@
   </div>
 
   <script>
+    // Dismiss Splash Screen smoothly
+    window.addEventListener('load', () => {
+      const splash = document.getElementById('splash-screen');
+      if (!splash) return;
+      setTimeout(() => {
+        splash.style.opacity = '0';
+        splash.style.pointerEvents = 'none';
+        setTimeout(() => splash.remove(), 520);
+      }, 1150);
+    });
+
     if (window.pdfjsLib) {
       pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     }
@@ -476,6 +880,22 @@
       setTimeout(() => URL.revokeObjectURL(a.href), 1500);
     }
 
+    function bindDropArea(el, onFiles) {
+      if (!el) return;
+      ['dragenter', 'dragover'].forEach(ev => el.addEventListener(ev, e => {
+        e.preventDefault(); e.stopPropagation();
+        el.classList.add('drop-active');
+      }));
+      ['dragleave', 'drop'].forEach(ev => el.addEventListener(ev, e => {
+        e.preventDefault(); e.stopPropagation();
+        el.classList.remove('drop-active');
+      }));
+      el.addEventListener('drop', e => {
+        const files = Array.from(e.dataTransfer?.files || []);
+        if (files.length) onFiles(files);
+      });
+    }
+
     const themeToggle = document.getElementById('theme-toggle');
     function applyTheme(mode) {
       const isDark = mode !== 'light';
@@ -494,7 +914,6 @@
       applyTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
     });
 
-    // ==================== COLLASSA / ESPANDI SIDEBAR ====================
     const sidebarEl = document.getElementById('sidebar');
     const sidebarToggleBtn = document.getElementById('sidebar-toggle');
     const sidebarOpenBtn = document.getElementById('sidebar-open-btn');
@@ -510,7 +929,6 @@
     sidebarToggleBtn?.addEventListener('click', () => setSidebarHidden(true));
     sidebarOpenBtn?.addEventListener('click', () => setSidebarHidden(false));
 
-    // ==================== NAVIGAZIONE TAB ====================
     document.querySelectorAll('.tool-tab').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.tool-tab').forEach(b => b.classList.remove('active'));
@@ -519,10 +937,12 @@
         const target = document.getElementById('tab-' + btn.dataset.tab);
         if (target) target.classList.remove('hidden');
         if (btn.dataset.tab === 'editor') requestAnimationFrame(() => renderRuler());
+        if (btn.dataset.tab === 'img-merge') requestAnimationFrame(() => renderImgMergeCanvas());
+        if (btn.dataset.tab === 'img-edit') requestAnimationFrame(() => renderIedit());
+        if (btn.dataset.tab === 'img-recolor') requestAnimationFrame(() => renderRecolor());
       });
     });
 
-    // ==================== DROPZONE FILE LABELS ====================
     document.querySelectorAll('.pdf-dropzone').forEach(dz => {
       const input = dz.querySelector('input[type="file"]');
       const label = dz.querySelector('.dz-filename');
@@ -550,18 +970,672 @@
       });
     });
 
+    // ==================== VIDEO -> IMMAGINE ====================
+    document.getElementById('vext-input').addEventListener('change', e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const v = document.getElementById('vext-video');
+      v.src = URL.createObjectURL(file);
+      document.getElementById('vext-stage').classList.remove('hidden');
+    });
+    document.getElementById('vext-save-btn').addEventListener('click', () => {
+      const v = document.getElementById('vext-video');
+      if (!v.videoWidth) return showToast('Carica prima un video!', 'error');
+      const c = document.createElement('canvas');
+      c.width = v.videoWidth; c.height = v.videoHeight;
+      c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+      const fmt = document.getElementById('vext-format').value;
+      const ext = fmt === 'image/jpeg' ? 'jpg' : 'png';
+      c.toBlob(b => {
+        if (b) { downloadBlob(b, `frame_${Math.floor(v.currentTime)}s.${ext}`); showToast('Fotogramma salvato!', 'success'); }
+      }, fmt, 0.95);
+    });
+
+    // ==================== GIF -> VIDEO & VELOCITA ====================
+    let gifUrl = null;
+    document.getElementById('gif-input').addEventListener('change', e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      gifUrl = URL.createObjectURL(file);
+      document.getElementById('gif-preview').src = gifUrl;
+      document.getElementById('gif-stage').classList.remove('hidden');
+    });
+    document.getElementById('gif-speed').addEventListener('input', e => {
+      document.getElementById('gif-speed-val').textContent = e.target.value + 'x';
+    });
+    document.getElementById('gif-convert-btn').addEventListener('click', () => {
+      if (!gifUrl) return showToast('Carica prima una GIF!', 'error');
+      const img = document.getElementById('gif-preview');
+      const speed = parseFloat(document.getElementById('gif-speed').value) || 1;
+      const dur = Math.max(1, parseInt(document.getElementById('gif-dur').value, 10) || 4) / speed;
+      const status = document.getElementById('gif-status');
+      status.textContent = 'Conversione GIF → WebM in corso...';
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth || 640; c.height = img.naturalHeight || 480;
+      const ctx = c.getContext('2d');
+      const stream = c.captureStream(30);
+      const rec = new MediaRecorder(stream, { mimeType: 'video/webm' });
+      const chunks = [];
+      rec.ondataavailable = ev => chunks.push(ev.data);
+      rec.onstop = () => {
+        downloadBlob(new Blob(chunks, { type: 'video/webm' }), 'gif_video.webm');
+        status.textContent = '✅ Video WebM scaricato!';
+        showToast('GIF convertita in video!', 'success');
+      };
+      rec.start();
+      const start = performance.now();
+      const draw = now => {
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        if ((now - start) / 1000 < dur) requestAnimationFrame(draw);
+        else rec.stop();
+      };
+      requestAnimationFrame(draw);
+    });
+
+    // ==================== MODIFICA IMMAGINE (ALL-IN-ONE STUDIO) ====================
+    const ieditCanvas = document.getElementById('iedit-canvas');
+    const ieditCtx = ieditCanvas.getContext('2d');
+    let ieditImg = null;
+    let ieditBaseCanvas = null;
+    let ieditState = { brightness: 100, blur: 0, rot: 0, flipH: false, flipV: false, blurs: [], bgMode: 'none' };
+    let ieditDrag = null;
+    let ieditBgPickMode = false;
+    let ieditCropRect = null;
+    let ieditCropDrag = null;
+    let ieditCropRatio = 'free';
+
+    function updateIeditBgModeButtons() {
+      const m = ieditState.bgMode || 'none';
+      const setBtn = (id, active) => {
+        const b = document.getElementById(id);
+        if (!b) return;
+        b.classList.toggle('bg-teal-400', active);
+        b.classList.toggle('text-slate-950', active);
+        b.classList.toggle('font-bold', active);
+        b.classList.toggle('bg-slate-200', !active);
+        b.classList.toggle('dark:bg-white/10', !active);
+      };
+      setBtn('iedit-bg-mode-none', m === 'none');
+      setBtn('iedit-bg-remove', m === 'remove');
+      setBtn('iedit-bg-replace', m === 'replace');
+    }
+
+    function loadIeditFile(file) {
+      if (!file || !file.type.startsWith('image/')) return showToast('Trascina un file immagine valido!', 'error');
+      const img = new Image();
+      img.onload = () => loadIeditImage(img);
+      img.src = URL.createObjectURL(file);
+      showToast(`Immagine caricata: ${file.name}`, 'success');
+    }
+
+    function loadIeditImage(img) {
+      ieditImg = img;
+      ieditBaseCanvas = document.createElement('canvas');
+      ieditBaseCanvas.width = img.width;
+      ieditBaseCanvas.height = img.height;
+      ieditBaseCanvas.getContext('2d').drawImage(img, 0, 0);
+      document.getElementById('iedit-w').value = img.width;
+      document.getElementById('iedit-h').value = img.height;
+      ieditState = { brightness: 100, blur: 0, rot: 0, flipH: false, flipV: false, blurs: [], bgMode: 'none' };
+      ieditCropRect = null;
+      document.getElementById('iedit-bright').value = 100;
+      document.getElementById('iedit-bright-val').textContent = '100%';
+      document.getElementById('iedit-blur').value = 0;
+      document.getElementById('iedit-blur-val').textContent = '0px';
+      updateIeditBgModeButtons();
+      renderIedit();
+    }
+
+    function colorDistWeighted(r, g, b, kr, kg, kb) {
+      const dr = r - kr, dg = g - kg, db = b - kb;
+      return Math.sqrt(dr * dr * 0.299 + dg * dg * 0.587 + db * db * 0.114) * 1.732;
+    }
+
+    function renderIedit(hideOverlays = false) {
+      if (!ieditBaseCanvas) return;
+      const rot = ((ieditState.rot % 360) + 360) % 360;
+      const swap = rot === 90 || rot === 270;
+      const w = swap ? ieditBaseCanvas.height : ieditBaseCanvas.width;
+      const h = swap ? ieditBaseCanvas.width : ieditBaseCanvas.height;
+      if (ieditCanvas.width !== w) ieditCanvas.width = w;
+      if (ieditCanvas.height !== h) ieditCanvas.height = h;
+      ieditCtx.clearRect(0, 0, w, h);
+
+      let drawSource = ieditBaseCanvas;
+      if (ieditState.bgMode === 'remove' || ieditState.bgMode === 'replace') {
+        const tmp = document.createElement('canvas');
+        const bw = ieditBaseCanvas.width, bh = ieditBaseCanvas.height;
+        tmp.width = bw; tmp.height = bh;
+        const tctx = tmp.getContext('2d');
+        tctx.drawImage(ieditBaseCanvas, 0, 0);
+        const imgData = tctx.getImageData(0, 0, bw, bh);
+        const d = imgData.data;
+        const [kr, kg, kb] = hexToRgb(document.getElementById('iedit-bg-key').value);
+        const [nr, ng, nb] = hexToRgb(document.getElementById('iedit-bg-new').value);
+        const [nh, ns] = rgbToHsl(nr, ng, nb);
+        const tol = parseInt(document.getElementById('iedit-tol').value, 10) || 35;
+        const soft = parseInt(document.getElementById('iedit-bg-soft').value, 10) || 0;
+        const preserveL = document.getElementById('iedit-bg-preserve-l').checked;
+        const useFlood = document.getElementById('iedit-bg-flood').checked;
+        const isReplace = ieditState.bgMode === 'replace';
+
+        let mask = null;
+        if (useFlood) {
+          mask = new Uint8Array(bw * bh);
+          const q = new Int32Array(bw * bh * 2);
+          let head = 0, tail = 0;
+          const tryPush = (x, y) => {
+            const idx = y * bw + x;
+            if (mask[idx]) return;
+            const p = idx * 4;
+            if (colorDistWeighted(d[p], d[p + 1], d[p + 2], kr, kg, kb) <= tol + soft) {
+              mask[idx] = 1;
+              q[tail++] = x; q[tail++] = y;
+            }
+          };
+          for (let x = 0; x < bw; x++) { tryPush(x, 0); tryPush(x, bh - 1); }
+          for (let y = 0; y < bh; y++) { tryPush(0, y); tryPush(bw - 1, y); }
+          while (head < tail) {
+            const x = q[head++], y = q[head++];
+            if (x > 0) tryPush(x - 1, y);
+            if (x < bw - 1) tryPush(x + 1, y);
+            if (y > 0) tryPush(x, y - 1);
+            if (y < bh - 1) tryPush(x, y + 1);
+          }
+        }
+
+        for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+          if (mask && !mask[p]) continue;
+          const r = d[i], g = d[i + 1], b = d[i + 2];
+          const dist = colorDistWeighted(r, g, b, kr, kg, kb);
+          let factor = 0;
+          if (dist <= tol) factor = 1;
+          else if (soft > 0 && dist < tol + soft) factor = 1 - (dist - tol) / soft;
+
+          if (factor > 0) {
+            if (isReplace) {
+              let rr = nr, rg = ng, rb = nb;
+              if (preserveL) {
+                const [, , sl] = rgbToHsl(r, g, b);
+                [rr, rg, rb] = hslToRgb(nh, ns, sl);
+              }
+              d[i] = Math.round(r + (rr - r) * factor);
+              d[i + 1] = Math.round(g + (rg - g) * factor);
+              d[i + 2] = Math.round(b + (rb - b) * factor);
+            } else {
+              d[i + 3] = Math.round(d[i + 3] * (1 - factor));
+            }
+          }
+        }
+        tctx.putImageData(imgData, 0, 0);
+        drawSource = tmp;
+      }
+
+      ieditCtx.save();
+      ieditCtx.translate(w / 2, h / 2);
+      ieditCtx.rotate((rot * Math.PI) / 180);
+      ieditCtx.scale(ieditState.flipH ? -1 : 1, ieditState.flipV ? -1 : 1);
+      ieditCtx.filter = `brightness(${ieditState.brightness}%) blur(${ieditState.blur}px)`;
+      ieditCtx.drawImage(drawSource, -ieditBaseCanvas.width / 2, -ieditBaseCanvas.height / 2);
+      ieditCtx.restore();
+
+      ieditState.blurs.forEach(b => {
+        ieditCtx.save();
+        ieditCtx.beginPath();
+        ieditCtx.rect(b.x, b.y, b.w, b.h);
+        ieditCtx.clip();
+        ieditCtx.filter = 'blur(14px)';
+        ieditCtx.drawImage(ieditCanvas, 0, 0);
+        ieditCtx.restore();
+      });
+
+      const wm = document.getElementById('iedit-wm-text').value.trim();
+      if (wm) {
+        const size = parseInt(document.getElementById('iedit-wm-size').value, 10) || 42;
+        ieditCtx.save();
+        ieditCtx.fillStyle = document.getElementById('iedit-wm-color').value || '#ffffff';
+        ieditCtx.globalAlpha = 0.7;
+        ieditCtx.font = `bold ${size}px sans-serif`;
+        ieditCtx.textAlign = 'right';
+        ieditCtx.shadowColor = 'rgba(0,0,0,0.6)';
+        ieditCtx.shadowBlur = 4;
+        ieditCtx.fillText(wm, w - 24, h - 24);
+        ieditCtx.restore();
+      }
+
+      if (!hideOverlays && ieditCropRect && ieditCropRect.w > 4 && ieditCropRect.h > 4) {
+        ieditCtx.save();
+        ieditCtx.fillStyle = 'rgba(0,0,0,0.52)';
+        ieditCtx.fillRect(0, 0, w, ieditCropRect.y);
+        ieditCtx.fillRect(0, ieditCropRect.y + ieditCropRect.h, w, h - (ieditCropRect.y + ieditCropRect.h));
+        ieditCtx.fillRect(0, ieditCropRect.y, ieditCropRect.x, ieditCropRect.h);
+        ieditCtx.fillRect(ieditCropRect.x + ieditCropRect.w, ieditCropRect.y, w - (ieditCropRect.x + ieditCropRect.w), ieditCropRect.h);
+        ieditCtx.strokeStyle = '#2dd4bf';
+        ieditCtx.lineWidth = Math.max(2, Math.round(w / 400));
+        ieditCtx.setLineDash([8, 4]);
+        ieditCtx.strokeRect(ieditCropRect.x, ieditCropRect.y, ieditCropRect.w, ieditCropRect.h);
+        ieditCtx.restore();
+      }
+    }
+
+    document.getElementById('iedit-input').addEventListener('change', e => {
+      const file = e.target.files?.[0];
+      if (file) loadIeditFile(file);
+    });
+    bindDropArea(document.getElementById('tab-img-edit'), files => loadIeditFile(files[0]));
+    document.getElementById('iedit-reset').addEventListener('click', () => { if (ieditImg) loadIeditImage(ieditImg); });
+    document.getElementById('iedit-bright').addEventListener('input', e => {
+      ieditState.brightness = parseInt(e.target.value, 10);
+      document.getElementById('iedit-bright-val').textContent = ieditState.brightness + '%';
+      renderIedit();
+    });
+    document.getElementById('iedit-blur').addEventListener('input', e => {
+      ieditState.blur = parseInt(e.target.value, 10);
+      document.getElementById('iedit-blur-val').textContent = ieditState.blur + 'px';
+      renderIedit();
+    });
+    document.getElementById('iedit-rot-l').addEventListener('click', () => { ieditState.rot -= 90; renderIedit(); });
+    document.getElementById('iedit-rot-r').addEventListener('click', () => { ieditState.rot += 90; renderIedit(); });
+    document.getElementById('iedit-flip-h').addEventListener('click', () => { ieditState.flipH = !ieditState.flipH; renderIedit(); });
+    document.getElementById('iedit-flip-v').addEventListener('click', () => { ieditState.flipV = !ieditState.flipV; renderIedit(); });
+
+    // Aspect ratio lock for Resize
+    document.getElementById('iedit-w').addEventListener('input', () => {
+      if (!ieditBaseCanvas || !document.getElementById('iedit-keep-ratio').checked) return;
+      const w = parseInt(document.getElementById('iedit-w').value, 10);
+      if (w > 0) document.getElementById('iedit-h').value = Math.max(1, Math.round(w * (ieditBaseCanvas.height / ieditBaseCanvas.width)));
+    });
+    document.getElementById('iedit-h').addEventListener('input', () => {
+      if (!ieditBaseCanvas || !document.getElementById('iedit-keep-ratio').checked) return;
+      const h = parseInt(document.getElementById('iedit-h').value, 10);
+      if (h > 0) document.getElementById('iedit-w').value = Math.max(1, Math.round(h * (ieditBaseCanvas.width / ieditBaseCanvas.height)));
+    });
+
+    document.getElementById('iedit-wm-text').addEventListener('input', renderIedit);
+    document.getElementById('iedit-wm-color').addEventListener('input', renderIedit);
+    document.getElementById('iedit-wm-size').addEventListener('input', renderIedit);
+    document.getElementById('iedit-quality').addEventListener('input', e => {
+      document.getElementById('iedit-quality-val').textContent = Math.round(e.target.value * 100) + '%';
+    });
+    document.getElementById('iedit-tol').addEventListener('input', e => {
+      document.getElementById('iedit-tol-val').textContent = e.target.value;
+      renderIedit();
+    });
+    document.getElementById('iedit-bg-soft').addEventListener('input', e => {
+      document.getElementById('iedit-bg-soft-val').textContent = e.target.value;
+      renderIedit();
+    });
+    document.getElementById('iedit-bg-key').addEventListener('input', renderIedit);
+    document.getElementById('iedit-bg-new').addEventListener('input', renderIedit);
+    document.getElementById('iedit-bg-flood').addEventListener('change', renderIedit);
+    document.getElementById('iedit-bg-preserve-l').addEventListener('change', renderIedit);
+    document.getElementById('iedit-bg-mode-none').addEventListener('click', () => {
+      ieditState.bgMode = 'none';
+      updateIeditBgModeButtons();
+      renderIedit();
+    });
+    document.getElementById('iedit-bg-remove').addEventListener('click', () => {
+      if (!ieditBaseCanvas) return showToast('Carica prima un\'immagine!', 'error');
+      ieditState.bgMode = 'remove';
+      updateIeditBgModeButtons();
+      renderIedit();
+    });
+    document.getElementById('iedit-bg-replace').addEventListener('click', () => {
+      if (!ieditBaseCanvas) return showToast('Carica prima un\'immagine!', 'error');
+      ieditState.bgMode = 'replace';
+      updateIeditBgModeButtons();
+      renderIedit();
+    });
+    document.getElementById('iedit-bg-eyedropper').addEventListener('click', e => {
+      ieditBgPickMode = !ieditBgPickMode;
+      e.target.classList.toggle('bg-teal-400', ieditBgPickMode);
+      e.target.classList.toggle('text-slate-950', ieditBgPickMode);
+      ieditCanvas.style.cursor = 'crosshair';
+    });
+    document.getElementById('iedit-clear-blurs').addEventListener('click', () => { ieditState.blurs = []; renderIedit(); });
+    document.getElementById('iedit-apply-resize').addEventListener('click', () => {
+      if (!ieditBaseCanvas) return;
+      const nw = Math.max(10, parseInt(document.getElementById('iedit-w').value, 10) || ieditBaseCanvas.width);
+      const nh = Math.max(10, parseInt(document.getElementById('iedit-h').value, 10) || ieditBaseCanvas.height);
+      const tmp = document.createElement('canvas');
+      tmp.width = nw; tmp.height = nh;
+      tmp.getContext('2d').drawImage(ieditBaseCanvas, 0, 0, nw, nh);
+      ieditBaseCanvas = tmp;
+      renderIedit();
+      showToast(`Ridimensionata a ${nw}×${nh}`, 'success');
+    });
+
+    function hexToRgb(hex) {
+      const n = parseInt(hex.slice(1), 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+
+    // Crop ratio pill buttons
+    document.querySelectorAll('.crop-ratio-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.crop-ratio-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        ieditCropRatio = btn.dataset.ratio;
+        if (ieditBaseCanvas && ieditCropRatio !== 'free') {
+          const ratio = parseFloat(ieditCropRatio);
+          const cw = ieditCanvas.width, ch = ieditCanvas.height;
+          let w = cw * 0.8, h = w / ratio;
+          if (h > ch * 0.8) { h = ch * 0.8; w = h * ratio; }
+          ieditCropRect = { x: (cw - w) / 2, y: (ch - h) / 2, w, h };
+          renderIedit();
+        }
+      });
+    });
+
+    document.getElementById('iedit-crop-cancel').addEventListener('click', () => {
+      ieditCropRect = null;
+      renderIedit();
+    });
+    document.getElementById('iedit-crop-apply').addEventListener('click', () => {
+      if (!ieditBaseCanvas || !ieditCropRect || ieditCropRect.w < 5 || ieditCropRect.h < 5) {
+        return showToast('Trascina prima un rettangolo di ritaglio sull\'anteprima!', 'error');
+      }
+      renderIedit(true);
+      const cx = Math.max(0, Math.round(ieditCropRect.x));
+      const cy = Math.max(0, Math.round(ieditCropRect.y));
+      const cw = Math.max(1, Math.min(ieditCanvas.width - cx, Math.round(ieditCropRect.w)));
+      const ch = Math.max(1, Math.min(ieditCanvas.height - cy, Math.round(ieditCropRect.h)));
+      const out = document.createElement('canvas');
+      out.width = cw; out.height = ch;
+      out.getContext('2d').drawImage(ieditCanvas, cx, cy, cw, ch, 0, 0, cw, ch);
+      ieditBaseCanvas = out;
+      ieditState.rot = 0; ieditState.flipH = false; ieditState.flipV = false; ieditState.blurs = []; ieditState.bgMode = 'none';
+      ieditCropRect = null;
+      document.getElementById('iedit-w').value = cw;
+      document.getElementById('iedit-h').value = ch;
+      updateIeditBgModeButtons();
+      renderIedit();
+      showToast(`Immagine ritagliata a ${cw}×${ch}px!`, 'success');
+    });
+
+    ieditCanvas.addEventListener('pointerdown', e => {
+      if (!ieditBaseCanvas) return;
+      if (ieditBgPickMode) {
+        const r = ieditCanvas.getBoundingClientRect();
+        const x = Math.max(0, Math.min(ieditCanvas.width - 1, Math.floor((e.clientX - r.left) * (ieditCanvas.width / r.width))));
+        const y = Math.max(0, Math.min(ieditCanvas.height - 1, Math.floor((e.clientY - r.top) * (ieditCanvas.height / r.height))));
+        const px = ieditCtx.getImageData(x, y, 1, 1).data;
+        document.getElementById('iedit-bg-key').value = rgbToHex(px[0], px[1], px[2]);
+        ieditBgPickMode = false;
+        document.getElementById('iedit-bg-eyedropper').classList.remove('bg-teal-400', 'text-slate-950');
+        if (ieditState.bgMode === 'none') {
+          ieditState.bgMode = 'remove';
+          updateIeditBgModeButtons();
+        }
+        renderIedit();
+        showToast('Colore sfondo prelevato!', 'success');
+        return;
+      }
+      if (document.getElementById('iedit-area-blur-mode').checked) {
+        const r = ieditCanvas.getBoundingClientRect();
+        const x = (e.clientX - r.left) * (ieditCanvas.width / r.width);
+        const y = (e.clientY - r.top) * (ieditCanvas.height / r.height);
+        ieditDrag = { x, y, w: 0, h: 0 };
+        ieditCanvas.setPointerCapture(e.pointerId);
+        return;
+      }
+      // Crop is ALWAYS active by default when dragging on the preview
+      const r = ieditCanvas.getBoundingClientRect();
+      const x = Math.max(0, Math.min(ieditCanvas.width, (e.clientX - r.left) * (ieditCanvas.width / r.width)));
+      const y = Math.max(0, Math.min(ieditCanvas.height, (e.clientY - r.top) * (ieditCanvas.height / r.height)));
+      ieditCropDrag = { x, y };
+      ieditCropRect = { x, y, w: 0, h: 0 };
+      ieditCanvas.setPointerCapture(e.pointerId);
+    });
+
+    ieditCanvas.addEventListener('pointermove', e => {
+      if (ieditCropDrag) {
+        const r = ieditCanvas.getBoundingClientRect();
+        const cx = Math.max(0, Math.min(ieditCanvas.width, (e.clientX - r.left) * (ieditCanvas.width / r.width)));
+        const cy = Math.max(0, Math.min(ieditCanvas.height, (e.clientY - r.top) * (ieditCanvas.height / r.height)));
+        const sx = ieditCropDrag.x, sy = ieditCropDrag.y;
+        const dirX = cx >= sx ? 1 : -1;
+        const dirY = cy >= sy ? 1 : -1;
+        const maxW = dirX > 0 ? ieditCanvas.width - sx : sx;
+        const maxH = dirY > 0 ? ieditCanvas.height - sy : sy;
+        let w = Math.min(Math.abs(cx - sx), maxW);
+        let h = Math.min(Math.abs(cy - sy), maxH);
+
+        if (ieditCropRatio !== 'free') {
+          const ratio = parseFloat(ieditCropRatio);
+          if (w / h > ratio) h = w / ratio;
+          else w = h * ratio;
+          if (w > maxW) { w = maxW; h = w / ratio; }
+          if (h > maxH) { h = maxH; w = h * ratio; }
+        }
+        ieditCropRect = {
+          x: dirX > 0 ? sx : sx - w,
+          y: dirY > 0 ? sy : sy - h,
+          w,
+          h
+        };
+        renderIedit();
+        return;
+      }
+      if (!ieditDrag) return;
+      const r = ieditCanvas.getBoundingClientRect();
+      const cx = (e.clientX - r.left) * (ieditCanvas.width / r.width);
+      const cy = (e.clientY - r.top) * (ieditCanvas.height / r.height);
+      ieditDrag.w = cx - ieditDrag.x;
+      ieditDrag.h = cy - ieditDrag.y;
+      renderIedit();
+      ieditCtx.strokeStyle = '#2dd4bf';
+      ieditCtx.lineWidth = 2;
+      ieditCtx.setLineDash([6, 4]);
+      ieditCtx.strokeRect(ieditDrag.x, ieditDrag.y, ieditDrag.w, ieditDrag.h);
+      ieditCtx.setLineDash([]);
+    });
+
+    ieditCanvas.addEventListener('pointerup', () => {
+      if (ieditCropDrag) { ieditCropDrag = null; return; }
+      if (!ieditDrag) return;
+      const bx = ieditDrag.w < 0 ? ieditDrag.x + ieditDrag.w : ieditDrag.x;
+      const by = ieditDrag.h < 0 ? ieditDrag.y + ieditDrag.h : ieditDrag.y;
+      const bw = Math.abs(ieditDrag.w), bh = Math.abs(ieditDrag.h);
+      if (bw > 8 && bh > 8) ieditState.blurs.push({ x: bx, y: by, w: bw, h: bh });
+      ieditDrag = null;
+      renderIedit();
+    });
+
+    function cutIedit(cols, rows) {
+      if (!ieditBaseCanvas) return showToast('Carica prima un\'immagine!', 'error');
+      renderIedit(true);
+      const cw = ieditCanvas.width / cols, ch = ieditCanvas.height / rows;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const out = document.createElement('canvas');
+          out.width = cw; out.height = ch;
+          out.getContext('2d').drawImage(ieditCanvas, c * cw, r * ch, cw, ch, 0, 0, cw, ch);
+          out.toBlob(b => b && downloadBlob(b, `parte_${r + 1}_${c + 1}.png`), 'image/png');
+        }
+      }
+      renderIedit();
+      showToast(`Esportate ${cols * rows} parti!`, 'success');
+    }
+    document.getElementById('iedit-cut-4').addEventListener('click', () => cutIedit(2, 2));
+    document.getElementById('iedit-cut-circle').addEventListener('click', () => {
+      if (!ieditBaseCanvas) return showToast('Carica prima un\'immagine!', 'error');
+      renderIedit(true);
+      const size = Math.min(ieditCanvas.width, ieditCanvas.height);
+      const out = document.createElement('canvas');
+      out.width = size; out.height = size;
+      const ctx = out.getContext('2d');
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.drawImage(ieditCanvas, (ieditCanvas.width - size) / 2, (ieditCanvas.height - size) / 2, size, size, 0, 0, size, size);
+      out.toBlob(b => b && downloadBlob(b, 'cerchio.png'), 'image/png');
+      renderIedit();
+      showToast('Ritaglio circolare scaricato!', 'success');
+    });
+
+    document.getElementById('iedit-save').addEventListener('click', () => {
+      if (!ieditBaseCanvas) return showToast('Carica prima un\'immagine!', 'error');
+      renderIedit(true);
+      const fmt = document.getElementById('iedit-format').value;
+      const q = parseFloat(document.getElementById('iedit-quality').value) || 0.9;
+      const ext = fmt === 'image/jpeg' ? 'jpg' : fmt === 'image/webp' ? 'webp' : 'png';
+      ieditCanvas.toBlob(b => {
+        renderIedit();
+        if (b) { downloadBlob(b, `immagine_modificata.${ext}`); showToast(`Salvata (${(b.size / 1024).toFixed(0)} KB)!`, 'success'); }
+      }, fmt, q);
+    });
+
+    // ==================== SOSTITUISCI COLORE (HSL + FEATHERING) ====================
+    const recolorCanvas = document.getElementById('recolor-canvas');
+    const recolorCtx = recolorCanvas.getContext('2d');
+    let recolorSrcCanvas = null;
+    let recolorPickMode = false;
+
+    function rgbToHsl(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      let h = 0, s = 0, l = (max + min) / 2;
+      if (max !== min) {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+        else if (max === g) h = ((b - r) / d + 2) / 6;
+        else h = ((r - g) / d + 4) / 6;
+      }
+      return [h, s, l];
+    }
+    function hslToRgb(h, s, l) {
+      if (s === 0) { const v = Math.round(l * 255); return [v, v, v]; }
+      const hue2rgb = (p, q, t) => {
+        if (t < 0) t += 1; if (t > 1) t -= 1;
+        if (t < 1 / 6) return p + (q - p) * 6 * t;
+        if (t < 1 / 2) return q;
+        if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+        return p;
+      };
+      const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+      const p = 2 * l - q;
+      return [Math.round(hue2rgb(p, q, h + 1 / 3) * 255), Math.round(hue2rgb(p, q, h) * 255), Math.round(hue2rgb(p, q, h - 1 / 3) * 255)];
+    }
+    function rgbToHex(r, g, b) {
+      return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+    }
+    function loadRecolorFile(file) {
+      if (!file || !file.type.startsWith('image/')) return showToast('Trascina un file immagine valido!', 'error');
+      const img = new Image();
+      img.onload = () => {
+        recolorSrcCanvas = document.createElement('canvas');
+        recolorSrcCanvas.width = img.width;
+        recolorSrcCanvas.height = img.height;
+        recolorSrcCanvas.getContext('2d').drawImage(img, 0, 0);
+        renderRecolor();
+        showToast(`Immagine caricata: ${file.name}`, 'success');
+      };
+      img.src = URL.createObjectURL(file);
+    }
+    function renderRecolor() {
+      if (!recolorSrcCanvas) return;
+      const w = recolorSrcCanvas.width, h = recolorSrcCanvas.height;
+      if (recolorCanvas.width !== w) recolorCanvas.width = w;
+      if (recolorCanvas.height !== h) recolorCanvas.height = h;
+      const srcData = recolorSrcCanvas.getContext('2d').getImageData(0, 0, w, h);
+      const outData = new ImageData(new Uint8ClampedArray(srcData.data), w, h);
+      const d = outData.data;
+      const [fr, fg, fb] = hexToRgb(document.getElementById('recolor-from').value);
+      const [tr, tg, tb] = hexToRgb(document.getElementById('recolor-to').value);
+      const [th, ts] = rgbToHsl(tr, tg, tb);
+      const tol = parseInt(document.getElementById('recolor-tol').value, 10) || 45;
+      const soft = parseInt(document.getElementById('recolor-soft').value, 10) || 0;
+      const preserveL = document.getElementById('recolor-preserve-l').checked;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] === 0) continue;
+        const r = d[i], g = d[i + 1], b = d[i + 2];
+        const dist = colorDistWeighted(r, g, b, fr, fg, fb);
+        let alpha = 0;
+        if (dist <= tol) alpha = 1;
+        else if (soft > 0 && dist < tol + soft) alpha = 1 - (dist - tol) / soft;
+        if (alpha > 0) {
+          let nr = tr, ng = tg, nb = tb;
+          if (preserveL) {
+            const [, , sl] = rgbToHsl(r, g, b);
+            [nr, ng, nb] = hslToRgb(th, ts, sl);
+          }
+          d[i] = Math.round(r + (nr - r) * alpha);
+          d[i + 1] = Math.round(g + (ng - g) * alpha);
+          d[i + 2] = Math.round(b + (nb - b) * alpha);
+        }
+      }
+      recolorCtx.putImageData(outData, 0, 0);
+    }
+
+    document.getElementById('recolor-input').addEventListener('change', e => {
+      const file = e.target.files?.[0]; if (file) loadRecolorFile(file);
+    });
+    bindDropArea(document.getElementById('tab-img-recolor'), files => loadRecolorFile(files[0]));
+    document.getElementById('recolor-reset').addEventListener('click', () => {
+      document.getElementById('recolor-tol').value = 45;
+      document.getElementById('recolor-tol-val').textContent = '45';
+      document.getElementById('recolor-soft').value = 25;
+      document.getElementById('recolor-soft-val').textContent = '25';
+      document.getElementById('recolor-preserve-l').checked = true;
+      renderRecolor();
+    });
+    document.getElementById('recolor-eyedropper').addEventListener('click', e => {
+      recolorPickMode = !recolorPickMode;
+      e.target.classList.toggle('bg-teal-400', recolorPickMode);
+      e.target.classList.toggle('text-slate-950', recolorPickMode);
+      recolorCanvas.style.cursor = recolorPickMode ? 'crosshair' : 'default';
+    });
+    recolorCanvas.addEventListener('click', e => {
+      if (!recolorPickMode || !recolorSrcCanvas) return;
+      const r = recolorCanvas.getBoundingClientRect();
+      const x = Math.max(0, Math.min(recolorSrcCanvas.width - 1, Math.floor((e.clientX - r.left) * (recolorSrcCanvas.width / r.width))));
+      const y = Math.max(0, Math.min(recolorSrcCanvas.height - 1, Math.floor((e.clientY - r.top) * (recolorSrcCanvas.height / r.height))));
+      const px = recolorSrcCanvas.getContext('2d').getImageData(x, y, 1, 1).data;
+      document.getElementById('recolor-from').value = rgbToHex(px[0], px[1], px[2]);
+      recolorPickMode = false;
+      const btn = document.getElementById('recolor-eyedropper');
+      btn.classList.remove('bg-teal-400', 'text-slate-950');
+      recolorCanvas.style.cursor = 'default';
+      renderRecolor();
+      showToast('Colore selezionato!', 'success');
+    });
+    document.getElementById('recolor-from').addEventListener('input', renderRecolor);
+    document.getElementById('recolor-to').addEventListener('input', e => {
+      document.getElementById('recolor-to-hex').textContent = e.target.value;
+      renderRecolor();
+    });
+    document.getElementById('recolor-tol').addEventListener('input', e => {
+      document.getElementById('recolor-tol-val').textContent = e.target.value;
+      renderRecolor();
+    });
+    document.getElementById('recolor-soft').addEventListener('input', e => {
+      document.getElementById('recolor-soft-val').textContent = e.target.value;
+      renderRecolor();
+    });
+    document.getElementById('recolor-preserve-l').addEventListener('change', renderRecolor);
+    document.getElementById('recolor-save').addEventListener('click', () => {
+      if (!recolorSrcCanvas) return showToast('Carica prima un\'immagine!', 'error');
+      const fmt = document.getElementById('recolor-format').value;
+      const ext = fmt === 'image/jpeg' ? 'jpg' : fmt === 'image/webp' ? 'webp' : 'png';
+      recolorCanvas.toBlob(b => {
+        if (b) { downloadBlob(b, `colore_sostituito.${ext}`); showToast('Immagine salvata!', 'success'); }
+      }, fmt, 0.94);
+    });
+
     // ==================== EDITOR AUDIO/VIDEO ====================
     let videoLanes = [{ id: 'V1', hidden: false }];
     let audioLanes = [{ id: 'A1', muted: false, solo: false }];
-    let mediaAssets = []; // Libreria media in alto (indipendente dalla timeline)
-    let clips = [];       // Clip posizionate sulla timeline
+    let mediaAssets = [];
+    let clips = [];
     let selectedClipId = null;
     let selectedAssetId = null;
     let playheadTime = 0;
     let zoom = 1;
     const BASE_PX_PER_SEC = 50;
     let timelineDuration = 60;
-    let manualDurationOffset = 0; // Tempo extra aggiunto/rimosso manualmente dall'utente
+    let manualDurationOffset = 0;
     let isPlaying = false;
     let isLoop = false;
     let isMasterMuted = false;
@@ -618,8 +1692,6 @@
       renderAll();
     }
     function recomputeDuration() {
-      // Calcola solo lo span reale (dalla posizione 0 alla fine della clip più a destra):
-      // le clip sovrapposte vengono contate una volta sola automaticamente.
       const maxEnd = clips.reduce((m, c) => Math.max(m, c.start + c.duration), 0);
       const base = maxEnd > 0 ? Math.ceil(maxEnd) : 60;
       timelineDuration = Math.max(10, base + manualDurationOffset);
@@ -627,11 +1699,7 @@
 
     document.getElementById('btn-add-files').addEventListener('click', () => elFileInput.click());
     elDropzone.addEventListener('click', () => elFileInput.click());
-    elFileInput.addEventListener('change', e => {
-      handleFiles(Array.from(e.target.files || []));
-      e.target.value = '';
-    });
-
+    elFileInput.addEventListener('change', e => { handleFiles(Array.from(e.target.files || [])); e.target.value = ''; });
     ['dragenter','dragover'].forEach(ev => {
       elWorkspace.addEventListener(ev, e => {
         e.preventDefault(); e.stopPropagation();
@@ -640,10 +1708,7 @@
       });
     });
     ['dragleave','drop'].forEach(ev => {
-      elWorkspace.addEventListener(ev, e => {
-        e.preventDefault(); e.stopPropagation();
-        elDropzone.classList.remove('border-teal-400');
-      });
+      elWorkspace.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); elDropzone.classList.remove('border-teal-400'); });
     });
     elWorkspace.addEventListener('drop', e => {
       const files = Array.from(e.dataTransfer?.files || []);
@@ -660,13 +1725,10 @@
         mediaAssets.push(asset);
         if (type === 'video' || type === 'audio') {
           const media = document.createElement(type);
-          media.src = url;
-          media.preload = 'metadata';
+          media.src = url; media.preload = 'metadata';
           media.addEventListener('loadedmetadata', () => {
             if (Number.isFinite(media.duration) && media.duration > 0) {
-              asset.duration = media.duration;
-              asset.maxDuration = media.duration;
-              renderMediaBin();
+              asset.duration = media.duration; asset.maxDuration = media.duration; renderMediaBin();
             }
           });
           asset.elMedia = media;
@@ -676,11 +1738,9 @@
             v.addEventListener('loadeddata', () => { v.currentTime = Math.min(0.5, (v.duration || 1) * 0.1); });
             v.addEventListener('seeked', () => {
               try {
-                const c = document.createElement('canvas');
-                c.width = 160; c.height = 90;
+                const c = document.createElement('canvas'); c.width = 160; c.height = 90;
                 c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
-                asset.thumb = c.toDataURL('image/jpeg', 0.72);
-                renderMediaBin();
+                asset.thumb = c.toDataURL('image/jpeg', 0.72); renderMediaBin();
               } catch (_) {}
             }, { once: true });
           }
@@ -694,67 +1754,26 @@
       if (!asset) return;
       pushHistory();
       const laneId = targetLaneId || (asset.type === 'audio' ? audioLanes[0].id : videoLanes[0].id);
-      const start = (typeof startTime === 'number' && startTime >= 0)
-        ? startTime
-        : clips.filter(c => c.laneId === laneId).reduce((m, c) => Math.max(m, c.start + c.duration), 0);
-      const clip = {
-        id: 'c_' + Math.random().toString(36).slice(2, 9),
-        assetId: asset.id,
-        name: asset.name,
-        type: asset.type,
-        url: asset.url,
-        thumb: asset.thumb,
-        laneId,
-        start,
-        offset: 0,
-        duration: asset.duration,
-        maxDuration: asset.maxDuration,
-        elMedia: asset.elMedia
-      };
-      clips.push(clip);
-      selectedClipId = clip.id;
-      recomputeDuration();
-      renderAll();
+      const start = (typeof startTime === 'number' && startTime >= 0) ? startTime : clips.filter(c => c.laneId === laneId).reduce((m, c) => Math.max(m, c.start + c.duration), 0);
+      const clip = { id: 'c_' + Math.random().toString(36).slice(2, 9), assetId: asset.id, name: asset.name, type: asset.type, url: asset.url, thumb: asset.thumb, laneId, start, offset: 0, duration: asset.duration, maxDuration: asset.maxDuration, elMedia: asset.elMedia };
+      clips.push(clip); selectedClipId = clip.id; recomputeDuration(); renderAll();
     }
 
     function renderMediaBin() {
-      if (!mediaAssets.length) {
-        elDropzone.classList.remove('hidden');
-        elMediaGrid.classList.add('hidden');
-        return;
-      }
-      elDropzone.classList.add('hidden');
-      elMediaGrid.classList.remove('hidden');
-      elMediaGrid.innerHTML = '';
+      if (!mediaAssets.length) { elDropzone.classList.remove('hidden'); elMediaGrid.classList.add('hidden'); return; }
+      elDropzone.classList.add('hidden'); elMediaGrid.classList.remove('hidden'); elMediaGrid.innerHTML = '';
       mediaAssets.forEach(a => {
         const card = document.createElement('div');
         card.draggable = true;
         card.className = `relative group rounded-lg overflow-hidden border cursor-grab active:cursor-grabbing transition bg-white dark:bg-[#1a2130] hover:border-teal-400/70 ${a.id === selectedAssetId ? 'border-teal-400 ring-1 ring-teal-400' : 'border-slate-200 dark:border-white/10'}`;
-        card.innerHTML = `
-          <div class="h-20 bg-slate-200 dark:bg-black/60 flex items-center justify-center text-2xl relative overflow-hidden">
-            ${a.thumb ? `<img src="${a.thumb}" class="w-full h-full object-cover pointer-events-none"/>` : a.type === 'video' ? '🎬' : '🎵'}
-            <span class="absolute bottom-1 right-1 text-[10px] font-mono px-1 rounded bg-black/70 text-white">${formatTC(a.duration).slice(0,5)}</span>
-            <button data-del-asset="${a.id}" title="Rimuovi dalla libreria" class="hidden group-hover:flex absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-500 text-white text-[10px] items-center justify-center">✕</button>
-          </div>
-          <div class="px-2 py-1.5 text-[11px] truncate font-medium" title="${a.name} (Trascina sulla timeline)">${a.name}</div>
-        `;
-        card.addEventListener('dragstart', e => {
-          e.dataTransfer.setData('application/x-toolkit-asset-id', a.id);
-          e.dataTransfer.effectAllowed = 'copy';
-          card.classList.add('opacity-60');
-        });
+        card.innerHTML = `<div class="h-20 bg-slate-200 dark:bg-black/60 flex items-center justify-center text-2xl relative overflow-hidden">${a.thumb ? `<img src="${a.thumb}" class="w-full h-full object-cover pointer-events-none"/>` : a.type === 'video' ? '🎬' : '🎵'}<span class="absolute bottom-1 right-1 text-[10px] font-mono px-1 rounded bg-black/70 text-white">${formatTC(a.duration).slice(0,5)}</span><button data-del-asset="${a.id}" title="Rimuovi dalla libreria" class="hidden group-hover:flex absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-500 text-white text-[10px] items-center justify-center">✕</button></div><div class="px-2 py-1.5 text-[11px] truncate font-medium" title="${a.name}">${a.name}</div>`;
+        card.addEventListener('dragstart', e => { e.dataTransfer.setData('application/x-toolkit-asset-id', a.id); e.dataTransfer.effectAllowed = 'copy'; card.classList.add('opacity-60'); });
         card.addEventListener('dragend', () => card.classList.remove('opacity-60'));
         card.addEventListener('dblclick', () => addAssetToTimeline(a));
         card.addEventListener('click', ev => {
           const delId = ev.target.dataset?.delAsset;
-          if (delId) {
-            mediaAssets = mediaAssets.filter(x => x.id !== delId);
-            if (selectedAssetId === delId) selectedAssetId = null;
-            renderMediaBin();
-            return;
-          }
-          selectedAssetId = a.id;
-          renderMediaBin();
+          if (delId) { mediaAssets = mediaAssets.filter(x => x.id !== delId); if (selectedAssetId === delId) selectedAssetId = null; renderMediaBin(); return; }
+          selectedAssetId = a.id; renderMediaBin();
         });
         elMediaGrid.appendChild(card);
       });
@@ -767,178 +1786,105 @@
       const viewW = Math.max(300, scrollW || window.innerWidth - 120);
       const totalW = Math.max(viewW, Math.ceil(timelineDuration * pps));
       elTimelineInner.style.width = totalW + 'px';
-
-      // Canvas largo solo quanto l'area visibile: evita il limite di 32767px dei browser su video lunghi
       if (elRuler.width !== viewW) elRuler.width = viewW;
       elRuler.style.width = viewW + 'px';
       elRuler.height = 28;
-
       const scrollLeft = elTimelineScroll.scrollLeft || 0;
       const ctx = elRuler.getContext('2d');
       const isDark = document.documentElement.classList.contains('dark');
       ctx.clearRect(0, 0, viewW, 28);
       ctx.fillStyle = isDark ? '#181e2a' : '#f1f5f9';
       ctx.fillRect(0, 0, viewW, 28);
-
       const steps = [0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800];
       const majorStep = steps.find(s => s * pps >= 70) || 1800;
       const minorStep = majorStep / 4;
-
       const startTime = Math.max(0, Math.floor((scrollLeft / pps) / minorStep) * minorStep);
       const endTime = Math.min(timelineDuration, ((scrollLeft + viewW) / pps) + majorStep);
-
-      ctx.font = '10px monospace';
-      ctx.textBaseline = 'top';
+      ctx.font = '10px monospace'; ctx.textBaseline = 'top';
       for (let t = startTime; t <= endTime; t += minorStep) {
         const x = Math.round(t * pps - scrollLeft) + 0.5;
         if (x < -80 || x > viewW + 20) continue;
         const isMajor = Math.abs(t / majorStep - Math.round(t / majorStep)) < 0.01;
         ctx.strokeStyle = isDark ? (isMajor ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.18)') : (isMajor ? 'rgba(15,23,42,0.45)' : 'rgba(15,23,42,0.18)');
-        ctx.beginPath();
-        ctx.moveTo(x, isMajor ? 10 : 18);
-        ctx.lineTo(x, 28);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x, isMajor ? 10 : 18); ctx.lineTo(x, 28); ctx.stroke();
         if (isMajor) {
           ctx.fillStyle = isDark ? '#cbd5e1' : '#475569';
-          const h = Math.floor(t / 3600);
-          const m = Math.floor((t % 3600) / 60);
-          const s = (t % 60).toFixed(majorStep < 1 ? 1 : 0).padStart(majorStep < 1 ? 4 : 2, '0');
-          const label = h > 0 ? `${h}:${String(m).padStart(2,'0')}:${s}` : `${String(m).padStart(2,'0')}:${s}`;
-          ctx.fillText(label, x + 3, 2);
+          const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = (t % 60).toFixed(majorStep < 1 ? 1 : 0).padStart(majorStep < 1 ? 4 : 2, '0');
+          ctx.fillText(h > 0 ? `${h}:${String(m).padStart(2,'0')}:${s}` : `${String(m).padStart(2,'0')}:${s}`, x + 3, 2);
         }
       }
     }
 
-    elTimelineScroll.addEventListener('scroll', () => {
-      renderRuler();
-    });
-    if (window.ResizeObserver && elTimelineScroll) {
-      new ResizeObserver(() => renderRuler()).observe(elTimelineScroll);
-    }
+    elTimelineScroll.addEventListener('scroll', () => renderRuler());
+    if (window.ResizeObserver && elTimelineScroll) new ResizeObserver(() => renderRuler()).observe(elTimelineScroll);
     window.addEventListener('resize', () => renderRuler());
 
     let rulerScrubbing = false;
     function scrubFromEvent(e) {
       const rect = elRuler.getBoundingClientRect();
-      const scrollLeft = elTimelineScroll.scrollLeft || 0;
-      const x = Math.max(0, (e.clientX - rect.left) + scrollLeft);
+      const x = Math.max(0, (e.clientX - rect.left) + (elTimelineScroll.scrollLeft || 0));
       setPlayhead(Math.min(timelineDuration, x / pxPerSec()));
     }
-    elRuler.addEventListener('pointerdown', e => {
-      rulerScrubbing = true; elRuler.setPointerCapture(e.pointerId); scrubFromEvent(e);
-    });
+    elRuler.addEventListener('pointerdown', e => { rulerScrubbing = true; elRuler.setPointerCapture(e.pointerId); scrubFromEvent(e); });
     elRuler.addEventListener('pointermove', e => { if (rulerScrubbing) scrubFromEvent(e); });
-    elRuler.addEventListener('pointerup', e => {
-      rulerScrubbing = false;
-      try { elRuler.releasePointerCapture(e.pointerId); } catch (_) {}
-    });
+    elRuler.addEventListener('pointerup', e => { rulerScrubbing = false; try { elRuler.releasePointerCapture(e.pointerId); } catch (_) {} });
     elRuler.addEventListener('pointercancel', () => { rulerScrubbing = false; });
     elRuler.addEventListener('wheel', e => {
-      e.preventDefault();
-      zoom = Math.max(0.05, Math.min(10, zoom + (e.deltaY < 0 ? 0.15 : -0.15)));
-      document.getElementById('zoom-label').textContent = Math.round(zoom * 100) + '%';
-      requestAnimationFrame(() => renderAll());
+      e.preventDefault(); zoom = Math.max(0.05, Math.min(10, zoom + (e.deltaY < 0 ? 0.15 : -0.15)));
+      document.getElementById('zoom-label').textContent = Math.round(zoom * 100) + '%'; requestAnimationFrame(() => renderAll());
     }, { passive: false });
 
     function renderLanes() {
-      elLaneHeaders.innerHTML = '';
-      elLanesContainer.innerHTML = '';
-      const allLanes = [
-        ...[...videoLanes].reverse().map(l => ({ ...l, kind: 'video' })),
-        ...audioLanes.map(l => ({ ...l, kind: 'audio' }))
-      ];
+      elLaneHeaders.innerHTML = ''; elLanesContainer.innerHTML = '';
+      const allLanes = [...[...videoLanes].reverse().map(l => ({ ...l, kind: 'video' })), ...audioLanes.map(l => ({ ...l, kind: 'audio' }))];
       allLanes.forEach(lane => {
         const hdr = document.createElement('div');
         hdr.className = 'h-12 px-2 border-b border-slate-200 dark:border-white/10 flex items-center justify-between text-[11px] font-semibold';
         hdr.innerHTML = `<span>${lane.id}</span>`;
-        const ctrl = document.createElement('div');
-        ctrl.className = 'flex items-center gap-1';
+        const ctrl = document.createElement('div'); ctrl.className = 'flex items-center gap-1';
         if (lane.kind === 'video') {
-          const b = document.createElement('button');
-          b.textContent = lane.hidden ? '🙈' : '👁';
-          b.className = 'text-xs opacity-80 hover:opacity-100';
-          b.onclick = () => {
-            const target = videoLanes.find(v => v.id === lane.id);
-            if (target) target.hidden = !target.hidden;
-            renderAll();
-          };
+          const b = document.createElement('button'); b.textContent = lane.hidden ? '🙈' : '👁'; b.className = 'text-xs opacity-80 hover:opacity-100';
+          b.onclick = () => { const t = videoLanes.find(v => v.id === lane.id); if (t) t.hidden = !t.hidden; renderAll(); };
           ctrl.appendChild(b);
         } else {
-          const m = document.createElement('button');
-          m.textContent = 'M';
-          m.className = `px-1 rounded text-[10px] ${lane.muted ? 'bg-rose-500 text-white' : 'bg-slate-200 dark:bg-white/10'}`;
-          m.onclick = () => {
-            const target = audioLanes.find(a => a.id === lane.id);
-            if (target) target.muted = !target.muted;
-            renderAll();
-          };
-          const s = document.createElement('button');
-          s.textContent = 'S';
-          s.className = `px-1 rounded text-[10px] ${lane.solo ? 'bg-amber-400 text-slate-950' : 'bg-slate-200 dark:bg-white/10'}`;
-          s.onclick = () => {
-            const target = audioLanes.find(a => a.id === lane.id);
-            if (target) target.solo = !target.solo;
-            renderAll();
-          };
+          const m = document.createElement('button'); m.textContent = 'M'; m.className = `px-1 rounded text-[10px] ${lane.muted ? 'bg-rose-500 text-white' : 'bg-slate-200 dark:bg-white/10'}`;
+          m.onclick = () => { const t = audioLanes.find(a => a.id === lane.id); if (t) t.muted = !t.muted; renderAll(); };
+          const s = document.createElement('button'); s.textContent = 'S'; s.className = `px-1 rounded text-[10px] ${lane.solo ? 'bg-amber-400 text-slate-950' : 'bg-slate-200 dark:bg-white/10'}`;
+          s.onclick = () => { const t = audioLanes.find(a => a.id === lane.id); if (t) t.solo = !t.solo; renderAll(); };
           ctrl.append(m, s);
         }
         const canDelete = lane.kind === 'video' ? videoLanes.length > 1 : audioLanes.length > 1;
         if (canDelete) {
-          const del = document.createElement('button');
-          del.textContent = '✕';
-          del.title = `Elimina riga ${lane.id}`;
-          del.className = 'px-1 rounded text-[10px] text-rose-400 hover:bg-rose-500/20 hover:text-rose-300';
+          const del = document.createElement('button'); del.textContent = '✕'; del.className = 'px-1 rounded text-[10px] text-rose-400 hover:bg-rose-500/20';
           del.onclick = () => {
-            pushHistory();
-            clips = clips.filter(c => c.laneId !== lane.id);
-            if (lane.kind === 'video') videoLanes = videoLanes.filter(v => v.id !== lane.id);
-            else audioLanes = audioLanes.filter(a => a.id !== lane.id);
-            recomputeDuration();
-            renderAll();
-            showToast(`Riga ${lane.id} eliminata`);
+            pushHistory(); clips = clips.filter(c => c.laneId !== lane.id);
+            if (lane.kind === 'video') videoLanes = videoLanes.filter(v => v.id !== lane.id); else audioLanes = audioLanes.filter(a => a.id !== lane.id);
+            recomputeDuration(); renderAll();
           };
           ctrl.appendChild(del);
         }
-        hdr.appendChild(ctrl);
-        elLaneHeaders.appendChild(hdr);
+        hdr.appendChild(ctrl); elLaneHeaders.appendChild(hdr);
 
         const row = document.createElement('div');
         row.className = 'lane-row h-12 border-b border-slate-200 dark:border-white/10 relative bg-white/50 dark:bg-[#10141c]';
-        row.dataset.laneId = lane.id;
-        row.dataset.laneKind = lane.kind;
-        row.addEventListener('dragover', e => {
-          if (e.dataTransfer?.types?.includes('application/x-toolkit-asset-id')) {
-            e.preventDefault();
-            e.stopPropagation();
-            row.classList.add('lane-drop-highlight');
-          }
-        });
+        row.dataset.laneId = lane.id; row.dataset.laneKind = lane.kind;
+        row.addEventListener('dragover', e => { if (e.dataTransfer?.types?.includes('application/x-toolkit-asset-id')) { e.preventDefault(); e.stopPropagation(); row.classList.add('lane-drop-highlight'); } });
         row.addEventListener('dragleave', () => row.classList.remove('lane-drop-highlight'));
         row.addEventListener('drop', e => {
-          const assetId = e.dataTransfer?.getData('application/x-toolkit-asset-id');
-          if (!assetId) return;
-          e.preventDefault();
-          e.stopPropagation();
-          row.classList.remove('lane-drop-highlight');
-          const asset = mediaAssets.find(a => a.id === assetId);
-          if (!asset) return;
+          const assetId = e.dataTransfer?.getData('application/x-toolkit-asset-id'); if (!assetId) return;
+          e.preventDefault(); e.stopPropagation(); row.classList.remove('lane-drop-highlight');
+          const asset = mediaAssets.find(a => a.id === assetId); if (!asset) return;
           const wantedKind = asset.type === 'audio' ? 'audio' : 'video';
-          if (lane.kind !== wantedKind) {
-            return showToast(wantedKind === 'audio' ? 'Trascina i file audio su una traccia A (Audio).' : 'Trascina video o immagini su una traccia V (Video).', 'error');
-          }
-          const rect = row.getBoundingClientRect();
-          const dropX = Math.max(0, e.clientX - rect.left);
-          addAssetToTimeline(asset, lane.id, dropX / pxPerSec());
+          if (lane.kind !== wantedKind) return showToast(wantedKind === 'audio' ? 'Trascina i file audio su una traccia A.' : 'Trascina video o immagini su una traccia V.', 'error');
+          addAssetToTimeline(asset, lane.id, Math.max(0, e.clientX - row.getBoundingClientRect().left) / pxPerSec());
         });
         clips.filter(c => c.laneId === lane.id).forEach(clip => {
           const el = document.createElement('div');
           const bg = clip.type === 'video' ? 'bg-sky-600/85' : clip.type === 'image' ? 'bg-emerald-600/85' : 'bg-indigo-600/85';
           el.className = `clip-item absolute top-1 bottom-1 rounded px-2 flex items-center text-[11px] text-white font-medium cursor-grab select-none overflow-hidden ${bg} ${clip.id === selectedClipId ? 'ring-2 ring-teal-300' : ''}`;
-          el.style.left = (clip.start * pxPerSec()) + 'px';
-          el.style.width = Math.max(20, clip.duration * pxPerSec()) + 'px';
+          el.style.left = (clip.start * pxPerSec()) + 'px'; el.style.width = Math.max(20, clip.duration * pxPerSec()) + 'px';
           el.innerHTML = `<div class="clip-handle clip-handle-left"></div><span class="truncate pointer-events-none">${clip.name}</span><div class="clip-handle clip-handle-right"></div>`;
-          attachClipDrag(el, clip);
-          row.appendChild(el);
+          attachClipDrag(el, clip); row.appendChild(el);
         });
         elLanesContainer.appendChild(row);
       });
@@ -946,74 +1892,40 @@
 
     function attachClipDrag(el, clip) {
       el.addEventListener('pointerdown', e => {
-        e.stopPropagation();
-        selectedClipId = clip.id;
-        const isLeft = e.target.classList.contains('clip-handle-left');
-        const isRight = e.target.classList.contains('clip-handle-right');
-        const startX = e.clientX;
-        const origStart = clip.start;
-        const origDur = clip.duration;
-        const origOffset = clip.offset;
-        const pps = pxPerSec();
-        let moved = false;
-        let hoveredLane = null;
-
+        e.stopPropagation(); selectedClipId = clip.id;
+        const isLeft = e.target.classList.contains('clip-handle-left'), isRight = e.target.classList.contains('clip-handle-right');
+        const startX = e.clientX, origStart = clip.start, origDur = clip.duration, origOffset = clip.offset, pps = pxPerSec();
+        let moved = false, hoveredLane = null;
         el.setPointerCapture(e.pointerId);
         const onMove = ev => {
           const dx = ev.clientX - startX;
           if (!moved && Math.abs(dx) < 3 && Math.abs(ev.clientY - e.clientY) < 3) return;
           if (!moved) { moved = true; pushHistory(); }
           const dt = dx / pps;
-
-          if (isRight) {
-            clip.duration = Math.max(0.5, origDur + dt);
-            el.style.width = Math.max(20, clip.duration * pps) + 'px';
-          } else if (isLeft) {
-            const newStart = Math.max(0, origStart + dt);
-            const delta = newStart - origStart;
-            if (origDur - delta >= 0.5) {
-              clip.start = newStart;
-              clip.duration = origDur - delta;
-              clip.offset = Math.max(0, origOffset + delta);
-              el.style.left = (clip.start * pps) + 'px';
-              el.style.width = Math.max(20, clip.duration * pps) + 'px';
-            }
+          if (isRight) { clip.duration = Math.max(0.5, origDur + dt); el.style.width = Math.max(20, clip.duration * pps) + 'px'; }
+          else if (isLeft) {
+            const newStart = Math.max(0, origStart + dt), delta = newStart - origStart;
+            if (origDur - delta >= 0.5) { clip.start = newStart; clip.duration = origDur - delta; clip.offset = Math.max(0, origOffset + delta); el.style.left = (clip.start * pps) + 'px'; el.style.width = Math.max(20, clip.duration * pps) + 'px'; }
           } else {
             let nextStart = Math.max(0, origStart + dt);
             if (snapEnabled) {
               const snapTargets = [0, playheadTime];
               clips.forEach(c => { if (c.id !== clip.id) snapTargets.push(c.start, c.start + c.duration); });
-              for (const t of snapTargets) {
-                if (Math.abs(nextStart - t) < 0.25) { nextStart = t; break; }
-                if (Math.abs(nextStart + clip.duration - t) < 0.25) { nextStart = t - clip.duration; break; }
-              }
+              for (const t of snapTargets) { if (Math.abs(nextStart - t) < 0.25) { nextStart = t; break; } if (Math.abs(nextStart + clip.duration - t) < 0.25) { nextStart = t - clip.duration; break; } }
             }
-            clip.start = Math.max(0, nextStart);
-            el.style.left = (clip.start * pps) + 'px';
-
+            clip.start = Math.max(0, nextStart); el.style.left = (clip.start * pps) + 'px';
             if (hoveredLane) hoveredLane.classList.remove('lane-drop-highlight');
             const under = document.elementsFromPoint(ev.clientX, ev.clientY).find(x => x.classList?.contains('lane-row'));
             const wantedKind = clip.type === 'audio' ? 'audio' : 'video';
-            if (under && under.dataset.laneKind === wantedKind) {
-              hoveredLane = under;
-              hoveredLane.classList.add('lane-drop-highlight');
-            } else {
-              hoveredLane = null;
-            }
+            if (under && under.dataset.laneKind === wantedKind) { hoveredLane = under; hoveredLane.classList.add('lane-drop-highlight'); } else hoveredLane = null;
           }
         };
         const onUp = () => {
-          el.removeEventListener('pointermove', onMove);
-          el.removeEventListener('pointerup', onUp);
-          if (hoveredLane) {
-            hoveredLane.classList.remove('lane-drop-highlight');
-            clip.laneId = hoveredLane.dataset.laneId;
-          }
-          recomputeDuration();
-          renderAll();
+          el.removeEventListener('pointermove', onMove); el.removeEventListener('pointerup', onUp);
+          if (hoveredLane) { hoveredLane.classList.remove('lane-drop-highlight'); clip.laneId = hoveredLane.dataset.laneId; }
+          recomputeDuration(); renderAll();
         };
-        el.addEventListener('pointermove', onMove);
-        el.addEventListener('pointerup', onUp);
+        el.addEventListener('pointermove', onMove); el.addEventListener('pointerup', onUp);
       });
     }
 
@@ -1021,47 +1933,35 @@
       playheadTime = Math.max(0, Math.min(timelineDuration, t));
       elPlayhead.style.left = Math.round(playheadTime * pxPerSec()) + 'px';
       const tc = formatTC(playheadTime);
-      elMonitorTC.textContent = tc;
-      elHeaderTC.textContent = `${tc} / ${formatTC(timelineDuration)}`;
+      elMonitorTC.textContent = tc; elHeaderTC.textContent = `${tc} / ${formatTC(timelineDuration)}`;
       const pct = timelineDuration > 0 ? (playheadTime / timelineDuration) * 100 : 0;
-      elScrubFill.style.width = pct + '%';
-      elScrubThumb.style.left = pct + '%';
+      elScrubFill.style.width = pct + '%'; elScrubThumb.style.left = pct + '%';
       syncPreview(playheadTime);
     }
 
     function syncPreview(t) {
       let activeVisual = null;
       for (let i = videoLanes.length - 1; i >= 0; i--) {
-        const lane = videoLanes[i];
-        if (lane.hidden) continue;
+        const lane = videoLanes[i]; if (lane.hidden) continue;
         const found = clips.find(c => c.laneId === lane.id && t >= c.start && t <= c.start + c.duration);
         if (found) { activeVisual = found; break; }
       }
       const fadeSec = parseFloat(document.getElementById('fade-sec').value) || 0;
       if (!activeVisual) {
-        elMonitorEmpty.classList.remove('hidden');
-        elPreviewVideo.classList.add('hidden');
-        elPreviewImage.classList.add('hidden');
+        elMonitorEmpty.classList.remove('hidden'); elPreviewVideo.classList.add('hidden'); elPreviewImage.classList.add('hidden');
         if (activeVideoEl) { activeVideoEl.pause(); activeVideoEl = null; }
       } else {
         elMonitorEmpty.classList.add('hidden');
         let opacity = 1;
-        if (fadeSec > 0) {
-          const into = t - activeVisual.start;
-          const out = activeVisual.start + activeVisual.duration - t;
-          opacity = Math.min(1, into / fadeSec, out / fadeSec);
-        }
+        if (fadeSec > 0) opacity = Math.min(1, (t - activeVisual.start) / fadeSec, (activeVisual.start + activeVisual.duration - t) / fadeSec);
         if (activeVisual.type === 'image') {
-          elPreviewVideo.classList.add('hidden');
-          elPreviewImage.classList.remove('hidden');
+          elPreviewVideo.classList.add('hidden'); elPreviewImage.classList.remove('hidden');
           if (elPreviewImage.src !== activeVisual.url) elPreviewImage.src = activeVisual.url;
           elPreviewImage.style.opacity = opacity;
         } else {
-          elPreviewImage.classList.add('hidden');
-          elPreviewVideo.classList.remove('hidden');
+          elPreviewImage.classList.add('hidden'); elPreviewVideo.classList.remove('hidden');
           if (elPreviewVideo.src !== activeVisual.url) elPreviewVideo.src = activeVisual.url;
-          elPreviewVideo.style.opacity = opacity;
-          elPreviewVideo.muted = isMasterMuted;
+          elPreviewVideo.style.opacity = opacity; elPreviewVideo.muted = isMasterMuted;
           elPreviewVideo.volume = Math.min(1, parseFloat(document.getElementById('master-vol').value) || 1);
           const targetTime = activeVisual.offset + (t - activeVisual.start);
           if (Math.abs(elPreviewVideo.currentTime - targetTime) > 0.25) elPreviewVideo.currentTime = targetTime;
@@ -1070,443 +1970,338 @@
           activeVideoEl = elPreviewVideo;
         }
       }
-
       const txt = document.getElementById('overlay-text-input').value.trim();
       if (txt) {
-        elOverlayText.classList.remove('hidden');
-        elOverlayText.textContent = txt;
+        elOverlayText.classList.remove('hidden'); elOverlayText.textContent = txt;
         elOverlayText.style.color = document.getElementById('overlay-color').value;
         const pos = document.getElementById('overlay-pos').value;
         elOverlayText.style.top = pos === 'top' ? '16px' : pos === 'center' ? '45%' : 'auto';
         elOverlayText.style.bottom = pos === 'bottom' ? '16px' : 'auto';
-      } else {
-        elOverlayText.classList.add('hidden');
-      }
+      } else elOverlayText.classList.add('hidden');
     }
 
-    function renderAll() {
-      renderMediaBin();
-      renderRuler();
-      renderLanes();
-      setPlayhead(playheadTime);
-    }
-
+    function renderAll() { renderMediaBin(); renderRuler(); renderLanes(); setPlayhead(playheadTime); }
     function togglePlay() {
-      isPlaying = !isPlaying;
-      document.getElementById('btn-play').textContent = isPlaying ? '⏸' : '▶';
+      isPlaying = !isPlaying; document.getElementById('btn-play').textContent = isPlaying ? '⏸' : '▶';
       if (isPlaying) {
         lastTick = performance.now();
         const step = now => {
           if (!isPlaying) return;
-          const dt = (now - lastTick) / 1000;
-          lastTick = now;
-          let next = playheadTime + dt;
-          if (next >= timelineDuration) {
-            if (isLoop) next = 0;
-            else { isPlaying = false; document.getElementById('btn-play').textContent = '▶'; next = 0; }
-          }
-          setPlayhead(next);
-          playRaf = requestAnimationFrame(step);
+          let next = playheadTime + (now - lastTick) / 1000; lastTick = now;
+          if (next >= timelineDuration) { if (isLoop) next = 0; else { isPlaying = false; document.getElementById('btn-play').textContent = '▶'; next = 0; } }
+          setPlayhead(next); playRaf = requestAnimationFrame(step);
         };
         playRaf = requestAnimationFrame(step);
-      } else {
-        cancelAnimationFrame(playRaf);
-        if (activeVideoEl) activeVideoEl.pause();
-      }
+      } else { cancelAnimationFrame(playRaf); if (activeVideoEl) activeVideoEl.pause(); }
     }
     document.getElementById('btn-play').addEventListener('click', togglePlay);
-    document.getElementById('btn-stop').addEventListener('click', () => {
-      isPlaying = false; document.getElementById('btn-play').textContent = '▶';
-      cancelAnimationFrame(playRaf); setPlayhead(0);
-    });
+    document.getElementById('btn-stop').addEventListener('click', () => { isPlaying = false; document.getElementById('btn-play').textContent = '▶'; cancelAnimationFrame(playRaf); setPlayhead(0); });
     document.getElementById('btn-prev').addEventListener('click', () => setPlayhead(0));
-    document.getElementById('btn-loop').addEventListener('click', e => {
-      isLoop = !isLoop; e.target.classList.toggle('bg-teal-500/20', isLoop);
-    });
-    document.getElementById('btn-mute-master').addEventListener('click', e => {
-      isMasterMuted = !isMasterMuted;
-      e.target.textContent = isMasterMuted ? '🔇' : '🔊';
-      elPreviewVideo.muted = isMasterMuted;
-    });
-    document.getElementById('btn-fullscreen').addEventListener('click', () => {
-      const st = document.getElementById('trim-monitor-stage');
-      if (st.requestFullscreen) st.requestFullscreen();
-    });
+    document.getElementById('btn-loop').addEventListener('click', e => { isLoop = !isLoop; e.target.classList.toggle('bg-teal-500/20', isLoop); });
+    document.getElementById('btn-mute-master').addEventListener('click', e => { isMasterMuted = !isMasterMuted; e.target.textContent = isMasterMuted ? '🔇' : '🔊'; elPreviewVideo.muted = isMasterMuted; });
+    document.getElementById('btn-fullscreen').addEventListener('click', () => { const st = document.getElementById('trim-monitor-stage'); if (st.requestFullscreen) st.requestFullscreen(); });
 
     const monScrub = document.getElementById('monitor-scrub');
     let monDragging = false;
-    function scrubMonitor(e) {
-      const r = monScrub.getBoundingClientRect();
-      const ratio = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-      setPlayhead(ratio * timelineDuration);
-    }
+    function scrubMonitor(e) { const r = monScrub.getBoundingClientRect(); setPlayhead(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * timelineDuration); }
     monScrub.addEventListener('pointerdown', e => { monDragging = true; monScrub.setPointerCapture(e.pointerId); scrubMonitor(e); });
     monScrub.addEventListener('pointermove', e => { if (monDragging) scrubMonitor(e); });
     monScrub.addEventListener('pointerup', () => { monDragging = false; });
 
-    document.getElementById('btn-undo').addEventListener('click', () => {
-      if (!undoStack.length) return;
-      redoStack.push(snapshot()); restoreSnapshot(undoStack.pop());
-    });
-    document.getElementById('btn-redo').addEventListener('click', () => {
-      if (!redoStack.length) return;
-      undoStack.push(snapshot()); restoreSnapshot(redoStack.pop());
-    });
+    document.getElementById('btn-undo').addEventListener('click', () => { if (!undoStack.length) return; redoStack.push(snapshot()); restoreSnapshot(undoStack.pop()); });
+    document.getElementById('btn-redo').addEventListener('click', () => { if (!redoStack.length) return; undoStack.push(snapshot()); restoreSnapshot(redoStack.pop()); });
     document.getElementById('btn-split').addEventListener('click', () => {
-      const target = clips.find(c => c.id === selectedClipId && playheadTime > c.start + 0.1 && playheadTime < c.start + c.duration - 0.1)
-        || clips.find(c => playheadTime > c.start + 0.1 && playheadTime < c.start + c.duration - 0.1);
-      if (!target) return;
-      pushHistory();
+      const target = clips.find(c => c.id === selectedClipId && playheadTime > c.start + 0.1 && playheadTime < c.start + c.duration - 0.1) || clips.find(c => playheadTime > c.start + 0.1 && playheadTime < c.start + c.duration - 0.1);
+      if (!target) return; pushHistory();
       const leftDur = playheadTime - target.start;
-      const rightClip = {
-        ...target,
-        id: 'c_' + Math.random().toString(36).slice(2, 9),
-        start: playheadTime,
-        offset: target.offset + leftDur,
-        duration: target.duration - leftDur
-      };
-      target.duration = leftDur;
-      clips.push(rightClip);
-      renderAll();
+      clips.push({ ...target, id: 'c_' + Math.random().toString(36).slice(2, 9), start: playheadTime, offset: target.offset + leftDur, duration: target.duration - leftDur });
+      target.duration = leftDur; renderAll();
     });
-    document.getElementById('btn-delete').addEventListener('click', () => {
-      if (!selectedClipId) return;
-      pushHistory();
-      clips = clips.filter(c => c.id !== selectedClipId);
-      selectedClipId = null;
-      recomputeDuration();
-      renderAll();
-    });
-    document.getElementById('btn-snap').addEventListener('click', e => {
-      snapEnabled = !snapEnabled;
-      e.target.classList.toggle('bg-teal-500/20', snapEnabled);
-      e.target.classList.toggle('text-teal-300', snapEnabled);
-    });
-    document.getElementById('btn-add-vlane').addEventListener('click', () => {
-      videoLanes.push({ id: 'V' + (videoLanes.length + 1), hidden: false }); renderAll();
-    });
-    document.getElementById('btn-add-alane').addEventListener('click', () => {
-      audioLanes.push({ id: 'A' + (audioLanes.length + 1), muted: false, solo: false }); renderAll();
-    });
-    document.getElementById('btn-zoom-in').addEventListener('click', () => {
-      zoom = Math.min(10, zoom + 0.25);
-      document.getElementById('zoom-label').textContent = Math.round(zoom * 100) + '%'; renderAll();
-    });
-    document.getElementById('btn-zoom-out').addEventListener('click', () => {
-      zoom = Math.max(0.05, zoom - 0.25);
-      document.getElementById('zoom-label').textContent = Math.round(zoom * 100) + '%'; renderAll();
-    });
-    document.getElementById('btn-time-add').addEventListener('click', () => {
-      const delta = Math.max(1, parseFloat(document.getElementById('time-delta-sec').value) || 30);
-      manualDurationOffset += delta;
-      recomputeDuration();
-      renderAll();
-    });
+    document.getElementById('btn-delete').addEventListener('click', () => { if (!selectedClipId) return; pushHistory(); clips = clips.filter(c => c.id !== selectedClipId); selectedClipId = null; recomputeDuration(); renderAll(); });
+    document.getElementById('btn-snap').addEventListener('click', e => { snapEnabled = !snapEnabled; e.target.classList.toggle('bg-teal-500/20', snapEnabled); e.target.classList.toggle('text-teal-300', snapEnabled); });
+    document.getElementById('btn-add-vlane').addEventListener('click', () => { videoLanes.push({ id: 'V' + (videoLanes.length + 1), hidden: false }); renderAll(); });
+    document.getElementById('btn-add-alane').addEventListener('click', () => { audioLanes.push({ id: 'A' + (audioLanes.length + 1), muted: false, solo: false }); renderAll(); });
+    document.getElementById('btn-zoom-in').addEventListener('click', () => { zoom = Math.min(10, zoom + 0.25); document.getElementById('zoom-label').textContent = Math.round(zoom * 100) + '%'; renderAll(); });
+    document.getElementById('btn-zoom-out').addEventListener('click', () => { zoom = Math.max(0.05, zoom - 0.25); document.getElementById('zoom-label').textContent = Math.round(zoom * 100) + '%'; renderAll(); });
+    document.getElementById('btn-time-add').addEventListener('click', () => { manualDurationOffset += Math.max(1, parseFloat(document.getElementById('time-delta-sec').value) || 30); recomputeDuration(); renderAll(); });
     document.getElementById('btn-time-sub').addEventListener('click', () => {
-      const delta = Math.max(1, parseFloat(document.getElementById('time-delta-sec').value) || 30);
-      manualDurationOffset -= delta;
+      manualDurationOffset -= Math.max(1, parseFloat(document.getElementById('time-delta-sec').value) || 30);
       const maxEnd = clips.reduce((m, c) => Math.max(m, c.start + c.duration), 0);
       const minBase = maxEnd > 0 ? Math.ceil(maxEnd) : 60;
-      if (minBase + manualDurationOffset < Math.max(10, Math.ceil(maxEnd))) {
-        manualDurationOffset = Math.max(10, Math.ceil(maxEnd)) - minBase;
-      }
-      recomputeDuration();
-      renderAll();
+      if (minBase + manualDurationOffset < Math.max(10, Math.ceil(maxEnd))) manualDurationOffset = Math.max(10, Math.ceil(maxEnd)) - minBase;
+      recomputeDuration(); renderAll();
     });
-    document.getElementById('btn-toggle-overlay').addEventListener('click', () => {
-      document.getElementById('overlay-panel').classList.toggle('hidden');
-    });
-    document.getElementById('overlay-text-input').addEventListener('input', () => syncPreview(playheadTime));
-    document.getElementById('overlay-pos').addEventListener('change', () => syncPreview(playheadTime));
-    document.getElementById('overlay-color').addEventListener('input', () => syncPreview(playheadTime));
+    document.getElementById('btn-toggle-overlay').addEventListener('click', () => document.getElementById('overlay-panel').classList.toggle('hidden'));
+    ['overlay-text-input','overlay-pos','overlay-color'].forEach(id => document.getElementById(id).addEventListener('input', () => syncPreview(playheadTime)));
     document.getElementById('btn-clear-project').addEventListener('click', () => {
       if (!clips.length && !mediaAssets.length) return;
-      pushHistory(); clips = []; mediaAssets = []; selectedClipId = null; selectedAssetId = null; playheadTime = 0; manualDurationOffset = 0; timelineDuration = 60;
-      recomputeDuration(); renderAll();
+      pushHistory(); clips = []; mediaAssets = []; selectedClipId = null; selectedAssetId = null; playheadTime = 0; manualDurationOffset = 0; timelineDuration = 60; recomputeDuration(); renderAll();
     });
 
     window.addEventListener('keydown', e => {
       if (['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
       if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
-      if (e.key === 'Delete' || e.key === 'Backspace') {
-        if (selectedClipId) {
-          pushHistory(); clips = clips.filter(c => c.id !== selectedClipId);
-          selectedClipId = null; renderAll();
+      if ((e.key === 'Delete' || e.key === 'Backspace') && selectedClipId) { pushHistory(); clips = clips.filter(c => c.id !== selectedClipId); selectedClipId = null; renderAll(); }
+    });
+
+    // ==================== UNISCI IMMAGINI (COLLAGE LIBERO) ====================
+    const imCanvas = document.getElementById('imgmerge-canvas');
+    const imCtx = imCanvas.getContext('2d');
+    let imLayers = [], imSelectedId = null, imDrag = null;
+    function getCanvasCoords(e) { const r = imCanvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * (imCanvas.width / r.width), y: (e.clientY - r.top) * (imCanvas.height / r.height) }; }
+    function getImgMergeBounds() {
+      if (!imLayers.length) return null;
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      imLayers.forEach(l => {
+        if (l.x < minX) minX = l.x;
+        if (l.y < minY) minY = l.y;
+        if (l.x + l.w > maxX) maxX = l.x + l.w;
+        if (l.y + l.h > maxY) maxY = l.y + l.h;
+      });
+      return {
+        x: Math.floor(minX),
+        y: Math.floor(minY),
+        w: Math.max(1, Math.ceil(maxX - minX)),
+        h: Math.max(1, Math.ceil(maxY - minY))
+      };
+    }
+    function addFilesToImgMerge(files) {
+      Array.from(files || []).filter(f => f.type.startsWith('image/')).forEach((file, idx) => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = Math.min(imCanvas.width, imCanvas.height) * 0.55, scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+            const lw = Math.round(img.width * scale), lh = Math.round(img.height * scale), offset = (imLayers.length + idx) * 24;
+            const layer = { id: 'im_' + Math.random().toString(36).slice(2, 9), name: file.name, src: ev.target.result, img, x: Math.max(0, Math.round((imCanvas.width - lw) / 2) + (offset % 120) - 40), y: Math.max(0, Math.round((imCanvas.height - lh) / 2) + (offset % 120) - 40), w: lw, h: lh, aspect: img.height / img.width, opacity: 1 };
+            imLayers.push(layer); imSelectedId = layer.id; renderImgMergeCanvas();
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+    function renderImgMergeCanvas(forExport = false) {
+      const w = Math.max(100, parseInt(document.getElementById('imgmerge-w').value, 10) || 1200);
+      const h = Math.max(100, parseInt(document.getElementById('imgmerge-h').value, 10) || 800);
+      if (imCanvas.width !== w) imCanvas.width = w; if (imCanvas.height !== h) imCanvas.height = h;
+      imCtx.clearRect(0, 0, w, h);
+      if (!document.getElementById('imgmerge-transparent').checked) { imCtx.fillStyle = document.getElementById('imgmerge-bg').value || '#1e293b'; imCtx.fillRect(0, 0, w, h); }
+      imLayers.forEach(l => {
+        imCtx.save(); imCtx.globalAlpha = l.opacity ?? 1; imCtx.drawImage(l.img, l.x, l.y, l.w, l.h); imCtx.restore();
+        if (!forExport && l.id === imSelectedId) {
+          imCtx.save(); imCtx.strokeStyle = '#2dd4bf'; imCtx.lineWidth = Math.max(2, Math.round(w / 450)); imCtx.setLineDash([8, 5]); imCtx.strokeRect(l.x, l.y, l.w, l.h);
+          imCtx.setLineDash([]); const hs = Math.max(14, Math.round(w / 85)); imCtx.fillStyle = '#2dd4bf'; imCtx.fillRect(l.x + l.w - hs / 2, l.y + l.h - hs / 2, hs, hs); imCtx.restore();
         }
+      });
+      if (!forExport) renderImgMergeList();
+    }
+    function renderImgMergeList() {
+      const list = document.getElementById('imgmerge-layers-list'); list.innerHTML = '';
+      if (!imLayers.length) { list.innerHTML = '<div class="text-[11px] text-slate-400 px-1">Trascina qui o aggiungi immagini in alto.</div>'; return; }
+      [...imLayers].reverse().forEach(l => {
+        const row = document.createElement('div');
+        row.className = `px-2 py-1.5 rounded-lg flex items-center gap-2 cursor-pointer border text-[11px] transition ${l.id === imSelectedId ? 'border-teal-400 bg-teal-500/15 font-semibold' : 'border-transparent hover:bg-slate-200 dark:hover:bg-white/10'}`;
+        row.innerHTML = `<img src="${l.src}" class="w-7 h-7 rounded object-cover shrink-0 bg-black/20" /><span class="truncate flex-1">${l.name}</span>`;
+        row.onclick = () => { imSelectedId = l.id; document.getElementById('imgmerge-opacity').value = l.opacity ?? 1; document.getElementById('imgmerge-opacity-val').textContent = Math.round((l.opacity ?? 1) * 100) + '%'; renderImgMergeCanvas(); };
+        list.appendChild(row);
+      });
+    }
+    document.getElementById('imgmerge-input').addEventListener('change', e => { addFilesToImgMerge(e.target.files); e.target.value = ''; });
+    bindDropArea(document.getElementById('tab-img-merge'), files => addFilesToImgMerge(files));
+    imCanvas.addEventListener('pointerdown', e => {
+      const pt = getCanvasCoords(e), hs = Math.max(18, Math.round(imCanvas.width / 70));
+      for (let i = imLayers.length - 1; i >= 0; i--) {
+        const l = imLayers[i];
+        if (l.id === imSelectedId && pt.x >= l.x + l.w - hs && pt.x <= l.x + l.w + hs && pt.y >= l.y + l.h - hs && pt.y <= l.y + l.h + hs) { imDrag = { type: 'resize', layer: l, startX: pt.x, startY: pt.y, origW: l.w }; imCanvas.setPointerCapture(e.pointerId); return; }
+        if (pt.x >= l.x && pt.x <= l.x + l.w && pt.y >= l.y && pt.y <= l.y + l.h) { imSelectedId = l.id; imDrag = { type: 'move', layer: l, startX: pt.x, startY: pt.y, origX: l.x, origY: l.y }; imCanvas.setPointerCapture(e.pointerId); renderImgMergeCanvas(); return; }
+      }
+      imSelectedId = null; renderImgMergeCanvas();
+    });
+    imCanvas.addEventListener('pointermove', e => {
+      if (!imDrag) return; const pt = getCanvasCoords(e);
+      if (imDrag.type === 'move') { imDrag.layer.x = imDrag.origX + (pt.x - imDrag.startX); imDrag.layer.y = imDrag.origY + (pt.y - imDrag.startY); }
+      else { const nw = Math.max(40, imDrag.origW + (pt.x - imDrag.startX)); imDrag.layer.w = nw; imDrag.layer.h = nw * imDrag.layer.aspect; }
+      renderImgMergeCanvas();
+    });
+    imCanvas.addEventListener('pointerup', () => { imDrag = null; });
+    document.getElementById('imgmerge-front').addEventListener('click', () => { const i = imLayers.findIndex(l => l.id === imSelectedId); if (i >= 0 && i < imLayers.length - 1) { const [x] = imLayers.splice(i, 1); imLayers.splice(i + 1, 0, x); renderImgMergeCanvas(); } });
+    document.getElementById('imgmerge-back').addEventListener('click', () => { const i = imLayers.findIndex(l => l.id === imSelectedId); if (i > 0) { const [x] = imLayers.splice(i, 1); imLayers.splice(i - 1, 0, x); renderImgMergeCanvas(); } });
+    document.getElementById('imgmerge-opacity').addEventListener('input', e => { const l = imLayers.find(x => x.id === imSelectedId); if (!l) return; l.opacity = parseFloat(e.target.value); document.getElementById('imgmerge-opacity-val').textContent = Math.round(l.opacity * 100) + '%'; renderImgMergeCanvas(); });
+    document.getElementById('imgmerge-del').addEventListener('click', () => { imLayers = imLayers.filter(l => l.id !== imSelectedId); imSelectedId = null; renderImgMergeCanvas(); });
+    document.getElementById('imgmerge-clear').addEventListener('click', () => { imLayers = []; imSelectedId = null; renderImgMergeCanvas(); });
+    ['imgmerge-w','imgmerge-h','imgmerge-bg','imgmerge-transparent'].forEach(id => document.getElementById(id).addEventListener('input', () => renderImgMergeCanvas()));
+    document.getElementById('imgmerge-layout-h').addEventListener('click', () => { if (!imLayers.length) return; const cw = imCanvas.width / imLayers.length; imLayers.forEach((l, i) => { const s = Math.min(cw / l.img.width, imCanvas.height / l.img.height); l.w = l.img.width * s; l.h = l.img.height * s; l.x = i * cw + (cw - l.w) / 2; l.y = (imCanvas.height - l.h) / 2; }); renderImgMergeCanvas(); });
+    document.getElementById('imgmerge-layout-v').addEventListener('click', () => { if (!imLayers.length) return; const ch = imCanvas.height / imLayers.length; imLayers.forEach((l, i) => { const s = Math.min(imCanvas.width / l.img.width, ch / l.img.height); l.w = l.img.width * s; l.h = l.img.height * s; l.x = (imCanvas.width - l.w) / 2; l.y = i * ch + (ch - l.h) / 2; }); renderImgMergeCanvas(); });
+    document.getElementById('imgmerge-layout-grid').addEventListener('click', () => { if (!imLayers.length) return; const cols = Math.ceil(Math.sqrt(imLayers.length)), rows = Math.ceil(imLayers.length / cols), cw = imCanvas.width / cols, ch = imCanvas.height / rows; imLayers.forEach((l, i) => { const c = i % cols, r = Math.floor(i / cols), s = Math.min(cw / l.img.width, ch / l.img.height); l.w = l.img.width * s; l.h = l.img.height * s; l.x = c * cw + (cw - l.w) / 2; l.y = r * ch + (ch - l.h) / 2; }); renderImgMergeCanvas(); });
+    document.getElementById('imgmerge-fit').addEventListener('click', () => {
+      const b = getImgMergeBounds();
+      if (!b) return showToast('Aggiungi prima almeno un\'immagine!', 'error');
+      imLayers.forEach(l => { l.x -= b.x; l.y -= b.y; });
+      document.getElementById('imgmerge-w').value = b.w;
+      document.getElementById('imgmerge-h').value = b.h;
+      renderImgMergeCanvas();
+      showToast(`Tela adattata a ${b.w}×${b.h}px!`, 'success');
+    });
+    document.getElementById('imgmerge-export').addEventListener('click', () => {
+      if (!imLayers.length) return showToast('Aggiungi prima almeno un\'immagine!', 'error');
+      const fmt = document.getElementById('imgmerge-format').value, ext = fmt === 'image/jpeg' ? 'jpg' : fmt === 'image/webp' ? 'webp' : 'png';
+      const autoCrop = document.getElementById('imgmerge-autocrop').checked;
+      if (autoCrop) {
+        const b = getImgMergeBounds();
+        const out = document.createElement('canvas');
+        out.width = b.w; out.height = b.h;
+        const octx = out.getContext('2d');
+        if (!document.getElementById('imgmerge-transparent').checked) {
+          octx.fillStyle = document.getElementById('imgmerge-bg').value || '#1e293b';
+          octx.fillRect(0, 0, b.w, b.h);
+        }
+        imLayers.forEach(l => {
+          octx.save();
+          octx.globalAlpha = l.opacity ?? 1;
+          octx.drawImage(l.img, l.x - b.x, l.y - b.y, l.w, l.h);
+          octx.restore();
+        });
+        out.toBlob(blob => { if (blob) { downloadBlob(blob, `collage.${ext}`); showToast(`Salvato (${b.w}×${b.h}px)!`, 'success'); } }, fmt, 0.92);
+      } else {
+        renderImgMergeCanvas(true);
+        imCanvas.toBlob(b => { if (b) downloadBlob(b, `collage.${ext}`); renderImgMergeCanvas(false); }, fmt, 0.92);
       }
     });
 
-    document.getElementById('btn-export-webm').addEventListener('click', async () => {
-      if (!clips.length) return showToast('Importa prima almeno un file!', 'error');
-      const canvas = document.createElement('canvas');
-      canvas.width = 1280; canvas.height = 720;
-      const ctx = canvas.getContext('2d');
-      const stream = canvas.captureStream(30);
-      const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
-      const chunks = [];
-      recorder.ondataavailable = e => chunks.push(e.data);
-      const projName = (document.getElementById('project-title')?.value.trim() || 'montaggio').replace(/[\\/:*?"<>|]/g, '_');
-      recorder.onstop = () => { downloadBlob(new Blob(chunks, { type: 'video/webm' }), `${projName}.webm`); };
-      recorder.start();
-      const maxEnd = Math.max(1, clips.reduce((m, c) => Math.max(m, c.start + c.duration), 0));
-      let t = 0;
-      const draw = () => {
-        if (t > maxEnd) { recorder.stop(); return; }
-        ctx.fillStyle = '#000';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        const active = clips.find(c => c.type !== 'audio' && t >= c.start && t <= c.start + c.duration);
-        if (active && active.type === 'image') {
-          const img = new Image();
-          img.src = active.url;
-          if (img.complete) ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        } else if (active && active.type === 'video' && active.elMedia) {
-          try { ctx.drawImage(active.elMedia, 0, 0, canvas.width, canvas.height); } catch (_) {}
+    // ==================== DIVIDI AUDIO/VIDEO ====================
+    let msplitFile = null, msplitDuration = 0, msplitMode = 'equal';
+    function setMsplitMode(mode) {
+      msplitMode = mode; const isEq = mode === 'equal';
+      document.getElementById('msplit-panel-equal').classList.toggle('hidden', !isEq);
+      document.getElementById('msplit-panel-custom').classList.toggle('hidden', isEq);
+      document.getElementById('msplit-mode-equal').className = `flex-1 py-2 px-3 rounded-xl text-xs transition ${isEq ? 'font-bold bg-teal-400 text-slate-950' : 'font-semibold bg-slate-200 dark:bg-white/10'}`;
+      document.getElementById('msplit-mode-custom').className = `flex-1 py-2 px-3 rounded-xl text-xs transition ${!isEq ? 'font-bold bg-teal-400 text-slate-950' : 'font-semibold bg-slate-200 dark:bg-white/10'}`;
+    }
+    document.getElementById('msplit-mode-equal').addEventListener('click', () => setMsplitMode('equal'));
+    document.getElementById('msplit-mode-custom').addEventListener('click', () => setMsplitMode('custom'));
+    document.querySelectorAll('.msplit-quick').forEach(b => b.addEventListener('click', () => { document.getElementById('msplit-parts').value = b.dataset.quickParts; }));
+    function parseTimestampToSec(str) {
+      const p = (str || '').trim().split(':').map(Number);
+      if (p.some(n => !Number.isFinite(n) || n < 0)) return NaN;
+      return p.length === 1 ? p[0] : p.length === 2 ? p[0] * 60 + p[1] : p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : NaN;
+    }
+    function encodeWavFromAudioBuffer(buffer, startSec, endSec) {
+      const sr = buffer.sampleRate, numCh = buffer.numberOfChannels, sf = Math.max(0, Math.floor(startSec * sr)), ef = Math.min(buffer.length, Math.floor(endSec * sr)), len = Math.max(1, ef - sf);
+      const outBuf = new ArrayBuffer(44 + len * numCh * 2), view = new DataView(outBuf);
+      const ws = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+      ws(0, 'RIFF'); view.setUint32(4, 36 + len * numCh * 2, true); ws(8, 'WAVE'); ws(12, 'fmt '); view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true); view.setUint16(22, numCh, true); view.setUint32(24, sr, true); view.setUint32(28, sr * numCh * 2, true);
+      view.setUint16(32, numCh * 2, true); view.setUint16(34, 16, true); ws(36, 'data'); view.setUint32(40, len * numCh * 2, true);
+      let off = 44;
+      for (let i = 0; i < len; i++) for (let ch = 0; ch < numCh; ch++) { let s = Math.max(-1, Math.min(1, buffer.getChannelData(ch)[sf + i] || 0)); view.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7FFF, true); off += 2; }
+      return new Blob([outBuf], { type: 'audio/wav' });
+    }
+    document.getElementById('msplit-input').addEventListener('change', e => {
+      const file = e.target.files?.[0]; if (!file) return; msplitFile = file;
+      const url = URL.createObjectURL(file), probe = document.createElement(file.type.startsWith('video/') ? 'video' : 'audio');
+      probe.preload = 'metadata'; probe.src = url;
+      probe.addEventListener('loadedmetadata', () => { msplitDuration = probe.duration || 0; document.getElementById('msplit-info').classList.remove('hidden'); document.getElementById('msplit-file-meta').textContent = file.name; document.getElementById('msplit-duration-badge').textContent = formatTC(msplitDuration); URL.revokeObjectURL(url); });
+    });
+    document.getElementById('msplit-btn').addEventListener('click', async () => {
+      if (!msplitFile || msplitDuration <= 0) return showToast('Seleziona prima un file!', 'error');
+      const status = document.getElementById('msplit-status'), results = document.getElementById('msplit-results'); results.innerHTML = '';
+      let points = [0];
+      if (msplitMode === 'equal') { const n = Math.max(2, Math.min(50, parseInt(document.getElementById('msplit-parts').value, 10) || 2)); for (let i = 1; i < n; i++) points.push((msplitDuration * i) / n); }
+      else { document.getElementById('msplit-timestamps').value.split(',').map(parseTimestampToSec).filter(t => Number.isFinite(t) && t > 0 && t < msplitDuration).sort((a, b) => a - b).forEach(t => { if (t - points[points.length - 1] > 0.1) points.push(t); }); }
+      points.push(msplitDuration);
+      const baseName = msplitFile.name.replace(/\.[^.]+$/, '');
+      if (msplitFile.type.startsWith('audio/')) {
+        const ac = new (window.AudioContext || window.webkitAudioContext)();
+        const decoded = await ac.decodeAudioData(await msplitFile.arrayBuffer());
+        for (let i = 0; i < points.length - 1; i++) {
+          const blob = encodeWavFromAudioBuffer(decoded, points[i], points[i + 1]), fname = `${baseName}_parte${i + 1}.wav`;
+          const row = document.createElement('div'); row.className = 'p-3 rounded-xl bg-white dark:bg-[#151a24] border border-slate-200 dark:border-white/10 flex items-center justify-between text-xs';
+          row.innerHTML = `<span class="font-medium">${fname}</span>`;
+          const btn = document.createElement('button'); btn.textContent = 'Scarica'; btn.className = 'px-3 py-1.5 rounded-lg bg-teal-400 text-slate-950 font-bold'; btn.onclick = () => downloadBlob(blob, fname);
+          row.appendChild(btn); results.appendChild(row);
         }
-        const txt = document.getElementById('overlay-text-input')?.value.trim();
-        if (txt) {
-          ctx.fillStyle = document.getElementById('overlay-color')?.value || '#ffffff';
-          ctx.font = 'bold 42px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText(txt, canvas.width / 2, canvas.height - 60);
-        }
-        t += 1 / 30;
-        requestAnimationFrame(draw);
-      };
-      draw();
+        ac.close(); status.textContent = '✅ Divisione completata!';
+      }
     });
 
-    // ==================== UNISCI PDF (GRIGLIA QUADRATI TRASCINABILI) ====================
-    let mergeItems = [];
-    let mergeDragIndex = null;
-
+    // ==================== UNISCI PDF ====================
+    let mergeItems = [], mergeDragIndex = null;
     function renderMergeGrid() {
-      const list = document.getElementById('merge-list');
-      list.innerHTML = '';
+      const list = document.getElementById('merge-list'); list.innerHTML = '';
       mergeItems.forEach((item, idx) => {
-        const card = document.createElement('div');
-        card.draggable = true;
-        card.className = 'relative group rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#151a24] p-2 cursor-grab active:cursor-grabbing hover:border-teal-400 transition shadow-sm flex flex-col gap-2';
-        card.innerHTML = `
-          <span class="absolute top-2 left-2 z-10 w-6 h-6 rounded-full bg-teal-400 text-slate-950 font-black text-xs flex items-center justify-center shadow">${idx + 1}</span>
-          <button type="button" data-remove="${idx}" title="Rimuovi" class="absolute top-2 right-2 z-10 w-6 h-6 rounded-full bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center opacity-0 group-hover:opacity-100 transition">✕</button>
-          <div class="w-full aspect-square rounded-xl overflow-hidden bg-slate-100 dark:bg-black/40 flex items-center justify-center border border-slate-200 dark:border-white/10">
-            ${item.thumb ? `<img src="${item.thumb}" class="w-full h-full object-contain pointer-events-none" />` : `<span class="text-3xl opacity-50">📄</span>`}
-          </div>
-          <div class="text-[11px] font-medium truncate text-center px-1" title="${item.file.name}">${item.file.name}</div>
-        `;
-        card.querySelector('[data-remove]')?.addEventListener('click', e => {
-          e.stopPropagation();
-          mergeItems.splice(idx, 1);
-          renderMergeGrid();
-        });
-        card.addEventListener('dragstart', e => {
-          mergeDragIndex = idx;
-          e.dataTransfer.effectAllowed = 'move';
-          card.classList.add('opacity-50');
-        });
-        card.addEventListener('dragend', () => {
-          card.classList.remove('opacity-50');
-          mergeDragIndex = null;
-        });
-        card.addEventListener('dragover', e => {
-          e.preventDefault();
-          card.classList.add('ring-2', 'ring-teal-400');
-        });
-        card.addEventListener('dragleave', () => {
-          card.classList.remove('ring-2', 'ring-teal-400');
-        });
-        card.addEventListener('drop', e => {
-          e.preventDefault();
-          card.classList.remove('ring-2', 'ring-teal-400');
-          if (mergeDragIndex === null || mergeDragIndex === idx) return;
-          const [moved] = mergeItems.splice(mergeDragIndex, 1);
-          mergeItems.splice(idx, 0, moved);
-          renderMergeGrid();
-        });
+        const card = document.createElement('div'); card.draggable = true;
+        card.className = 'relative group rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#151a24] p-2 cursor-grab hover:border-teal-400 transition shadow-sm flex flex-col gap-2';
+        card.innerHTML = `<span class="absolute top-2 left-2 z-10 w-6 h-6 rounded-full bg-teal-400 text-slate-950 font-black text-xs flex items-center justify-center shadow">${idx + 1}</span><button type="button" data-remove="${idx}" class="absolute top-2 right-2 z-10 w-6 h-6 rounded-full bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center opacity-0 group-hover:opacity-100 transition">✕</button><div class="w-full aspect-square rounded-xl overflow-hidden bg-slate-100 dark:bg-black/40 flex items-center justify-center border border-slate-200 dark:border-white/10">${item.thumb ? `<img src="${item.thumb}" class="w-full h-full object-contain pointer-events-none" />` : `<span class="text-3xl opacity-50">📄</span>`}</div><div class="text-[11px] font-medium truncate text-center px-1">${item.file.name}</div>`;
+        card.querySelector('[data-remove]')?.addEventListener('click', e => { e.stopPropagation(); mergeItems.splice(idx, 1); renderMergeGrid(); });
+        card.addEventListener('dragstart', e => { mergeDragIndex = idx; e.dataTransfer.effectAllowed = 'move'; });
+        card.addEventListener('dragover', e => e.preventDefault());
+        card.addEventListener('drop', e => { e.preventDefault(); if (mergeDragIndex === null || mergeDragIndex === idx) return; const [m] = mergeItems.splice(mergeDragIndex, 1); mergeItems.splice(idx, 0, m); renderMergeGrid(); });
         list.appendChild(card);
       });
     }
-
     document.getElementById('merge-input').addEventListener('change', async e => {
-      const files = Array.from(e.target.files || []);
       mergeItems = [];
-      for (const file of files) {
+      for (const file of Array.from(e.target.files || [])) {
         let thumb = null;
-        if (window.pdfjsLib) {
-          try {
-            const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
-            const page = await pdf.getPage(1);
-            const vp = page.getViewport({ scale: 0.45 });
-            const c = document.createElement('canvas');
-            c.width = vp.width; c.height = vp.height;
-            await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
-            thumb = c.toDataURL('image/jpeg', 0.8);
-          } catch (_) {}
-        }
+        if (window.pdfjsLib) { try { const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise, p = await pdf.getPage(1), vp = p.getViewport({ scale: 0.45 }), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; await p.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; thumb = c.toDataURL('image/jpeg', 0.8); } catch (_) {} }
         mergeItems.push({ file, thumb });
       }
       renderMergeGrid();
     });
-
     document.getElementById('merge-btn').addEventListener('click', async () => {
       if (mergeItems.length < 2) return showToast('Seleziona almeno 2 PDF!', 'error');
-      const status = document.getElementById('merge-status');
-      status.textContent = 'Unione in corso...';
       const out = await PDFLib.PDFDocument.create();
-      for (const item of mergeItems) {
-        const doc = await PDFLib.PDFDocument.load(await item.file.arrayBuffer());
-        const pages = await out.copyPages(doc, doc.getPageIndices());
-        pages.forEach(p => out.addPage(p));
-      }
-      downloadBlob(new Blob([await out.save()], { type: 'application/pdf' }), 'unito.pdf');
-      status.textContent = 'PDF unito scaricato!';
-      showToast('PDF unito scaricato!', 'success');
+      for (const item of mergeItems) { const doc = await PDFLib.PDFDocument.load(await item.file.arrayBuffer()); (await out.copyPages(doc, doc.getPageIndices())).forEach(p => out.addPage(p)); }
+      downloadBlob(new Blob([await out.save()], { type: 'application/pdf' }), 'unito.pdf'); showToast('PDF unito scaricato!', 'success');
     });
 
-    // ==================== FIRMA / TIMBRO (ANTEPRIMA GRANDE + MULTIPLE + FRECCE) ====================
-    const signPad = document.getElementById('sign-pad');
-    const sctx = signPad.getContext('2d');
+    // ==================== FIRMA / TIMBRO ====================
+    const signPad = document.getElementById('sign-pad'), sctx = signPad.getContext('2d');
     sctx.lineWidth = 2.5; sctx.lineCap = 'round'; sctx.strokeStyle = '#0f172a';
-    let signing = false;
-    let signPosNorm = { x: 0.1, y: 0.8 };
-    let signTotalPages = 1;
-    let placedSignatures = [];
-
-    function updateSignCount() {
-      const el = document.getElementById('sign-count');
-      if (el) el.textContent = placedSignatures.length === 1 ? '1 firma salvata' : `${placedSignatures.length} firme salvate`;
-    }
-
+    let signing = false, signPosNorm = { x: 0.1, y: 0.8 }, signTotalPages = 1, placedSignatures = [];
+    function updateSignCount() { const el = document.getElementById('sign-count'); if (el) el.textContent = placedSignatures.length === 1 ? '1 firma salvata' : `${placedSignatures.length} firme salvate`; }
     async function updateSignPreview() {
-      const file = document.getElementById('sign-input').files?.[0];
-      if (!file || !window.pdfjsLib) return;
-      const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
-      signTotalPages = pdf.numPages;
+      const file = document.getElementById('sign-input').files?.[0]; if (!file || !window.pdfjsLib) return;
+      const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise; signTotalPages = pdf.numPages;
       document.getElementById('sign-page-total').textContent = `/ ${signTotalPages}`;
-      const pInput = document.getElementById('sign-page');
-      const pNum = Math.max(1, Math.min(signTotalPages, parseInt(pInput.value, 10) || 1));
-      pInput.value = pNum;
-      pInput.max = signTotalPages;
-      const page = await pdf.getPage(pNum);
-      const vp = page.getViewport({ scale: 1.2 });
-      const c = document.getElementById('sign-preview');
-      c.width = vp.width; c.height = vp.height; c.classList.remove('hidden');
-      const ctx = c.getContext('2d');
+      const pInput = document.getElementById('sign-page'), pNum = Math.max(1, Math.min(signTotalPages, parseInt(pInput.value, 10) || 1)); pInput.value = pNum; pInput.max = signTotalPages;
+      const page = await pdf.getPage(pNum), vp = page.getViewport({ scale: 1.2 }), c = document.getElementById('sign-preview');
+      c.width = vp.width; c.height = vp.height; c.classList.remove('hidden'); const ctx = c.getContext('2d');
       await page.render({ canvasContext: ctx, viewport: vp }).promise;
-
       for (const s of placedSignatures.filter(item => item.page === pNum)) {
-        const img = new Image();
-        await new Promise(res => { img.onload = res; img.onerror = res; img.src = s.dataUrl; });
-        const bw = vp.width * (s.scale / 600);
-        const bh = bw * s.aspect;
-        ctx.drawImage(img, s.xNorm * vp.width - bw / 2, s.yNorm * vp.height - bh / 2, bw, bh);
+        const img = new Image(); await new Promise(res => { img.onload = res; img.onerror = res; img.src = s.dataUrl; });
+        const bw = vp.width * (s.scale / 600), bh = bw * s.aspect; ctx.drawImage(img, s.xNorm * vp.width - bw / 2, s.yNorm * vp.height - bh / 2, bw, bh);
       }
-
-      const wScale = (parseInt(document.getElementById('sign-scale').value, 10) || 160) / 600;
-      const boxW = vp.width * wScale;
-      const boxH = boxW * (signPad.height / signPad.width);
-      const bx = signPosNorm.x * vp.width - boxW / 2;
-      const by = signPosNorm.y * vp.height - boxH / 2;
-      ctx.save();
-      ctx.strokeStyle = '#14b8a6';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([5, 4]);
-      ctx.strokeRect(bx, by, boxW, boxH);
-      ctx.fillStyle = 'rgba(20, 184, 166, 0.12)';
-      ctx.fillRect(bx, by, boxW, boxH);
-      ctx.restore();
+      const wScale = (parseInt(document.getElementById('sign-scale').value, 10) || 160) / 600, boxW = vp.width * wScale, boxH = boxW * (signPad.height / signPad.width);
+      const bx = signPosNorm.x * vp.width - boxW / 2, by = signPosNorm.y * vp.height - boxH / 2;
+      ctx.save(); ctx.strokeStyle = '#14b8a6'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.strokeRect(bx, by, boxW, boxH); ctx.fillStyle = 'rgba(20,184,166,0.12)'; ctx.fillRect(bx, by, boxW, boxH); ctx.restore();
       ctx.drawImage(signPad, bx, by, boxW, boxH);
     }
-
-    document.getElementById('sign-input').addEventListener('change', () => {
-      placedSignatures = [];
-      updateSignCount();
-      document.getElementById('sign-page').value = 1;
-      updateSignPreview();
-    });
+    document.getElementById('sign-input').addEventListener('change', () => { placedSignatures = []; updateSignCount(); document.getElementById('sign-page').value = 1; updateSignPreview(); });
     document.getElementById('sign-page').addEventListener('change', updateSignPreview);
-    document.getElementById('sign-prev-page').addEventListener('click', () => {
-      const pInput = document.getElementById('sign-page');
-      const cur = parseInt(pInput.value, 10) || 1;
-      if (cur > 1) { pInput.value = cur - 1; updateSignPreview(); }
-    });
-    document.getElementById('sign-next-page').addEventListener('click', () => {
-      const pInput = document.getElementById('sign-page');
-      const cur = parseInt(pInput.value, 10) || 1;
-      if (cur < signTotalPages) { pInput.value = cur + 1; updateSignPreview(); }
-    });
+    document.getElementById('sign-prev-page').addEventListener('click', () => { const p = document.getElementById('sign-page'); if (+p.value > 1) { p.value = +p.value - 1; updateSignPreview(); } });
+    document.getElementById('sign-next-page').addEventListener('click', () => { const p = document.getElementById('sign-page'); if (+p.value < signTotalPages) { p.value = +p.value + 1; updateSignPreview(); } });
     document.getElementById('sign-scale').addEventListener('input', updateSignPreview);
-    document.getElementById('sign-preview').addEventListener('click', e => {
-      const r = e.target.getBoundingClientRect();
-      signPosNorm.x = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-      signPosNorm.y = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
-      updateSignPreview();
-    });
-    document.getElementById('sign-add-stamp').addEventListener('click', () => {
-      const file = document.getElementById('sign-input').files?.[0];
-      if (!file) return showToast('Carica prima un PDF.', 'error');
-      placedSignatures.push({
-        page: Math.max(1, parseInt(document.getElementById('sign-page').value, 10) || 1),
-        xNorm: signPosNorm.x,
-        yNorm: signPosNorm.y,
-        scale: parseInt(document.getElementById('sign-scale').value, 10) || 160,
-        dataUrl: signPad.toDataURL('image/png'),
-        aspect: signPad.height / signPad.width
-      });
-      updateSignCount();
-      updateSignPreview();
-      showToast('Firma aggiunta! Puoi aggiungerne altre o cambiare pagina.', 'success');
-    });
-    document.getElementById('sign-undo-stamp').addEventListener('click', () => {
-      if (!placedSignatures.length) return;
-      placedSignatures.pop();
-      updateSignCount();
-      updateSignPreview();
-    });
-
-    signPad.addEventListener('pointerdown', e => {
-      signing = true; const r = signPad.getBoundingClientRect();
-      sctx.beginPath(); sctx.moveTo(e.clientX - r.left, e.clientY - r.top);
-    });
-    signPad.addEventListener('pointermove', e => {
-      if (!signing) return; const r = signPad.getBoundingClientRect();
-      sctx.lineTo(e.clientX - r.left, e.clientY - r.top); sctx.stroke();
-    });
+    document.getElementById('sign-preview').addEventListener('click', e => { const r = e.target.getBoundingClientRect(); signPosNorm = { x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)) }; updateSignPreview(); });
+    document.getElementById('sign-add-stamp').addEventListener('click', () => { if (!document.getElementById('sign-input').files?.[0]) return; placedSignatures.push({ page: Math.max(1, parseInt(document.getElementById('sign-page').value, 10) || 1), xNorm: signPosNorm.x, yNorm: signPosNorm.y, scale: parseInt(document.getElementById('sign-scale').value, 10) || 160, dataUrl: signPad.toDataURL('image/png'), aspect: signPad.height / signPad.width }); updateSignCount(); updateSignPreview(); });
+    document.getElementById('sign-undo-stamp').addEventListener('click', () => { placedSignatures.pop(); updateSignCount(); updateSignPreview(); });
+    signPad.addEventListener('pointerdown', e => { signing = true; const r = signPad.getBoundingClientRect(); sctx.beginPath(); sctx.moveTo(e.clientX - r.left, e.clientY - r.top); });
+    signPad.addEventListener('pointermove', e => { if (!signing) return; const r = signPad.getBoundingClientRect(); sctx.lineTo(e.clientX - r.left, e.clientY - r.top); sctx.stroke(); });
     signPad.addEventListener('pointerup', () => { signing = false; updateSignPreview(); });
-    document.getElementById('sign-clear').addEventListener('click', () => {
-      sctx.clearRect(0, 0, signPad.width, signPad.height);
-      updateSignPreview();
-    });
+    document.getElementById('sign-clear').addEventListener('click', () => { sctx.clearRect(0, 0, signPad.width, signPad.height); updateSignPreview(); });
     document.getElementById('sign-btn').addEventListener('click', async () => {
-      const file = document.getElementById('sign-input').files?.[0];
-      if (!file) return showToast('Seleziona un PDF.', 'error');
+      const file = document.getElementById('sign-input').files?.[0]; if (!file) return showToast('Seleziona un PDF.', 'error');
       const doc = await PDFLib.PDFDocument.load(await file.arrayBuffer());
-      const list = placedSignatures.length ? placedSignatures : [{
-        page: Math.max(1, parseInt(document.getElementById('sign-page').value, 10) || 1),
-        xNorm: signPosNorm.x,
-        yNorm: signPosNorm.y,
-        scale: parseInt(document.getElementById('sign-scale').value, 10) || 160,
-        dataUrl: signPad.toDataURL('image/png'),
-        aspect: signPad.height / signPad.width
-      }];
+      const list = placedSignatures.length ? placedSignatures : [{ page: Math.max(1, parseInt(document.getElementById('sign-page').value, 10) || 1), xNorm: signPosNorm.x, yNorm: signPosNorm.y, scale: parseInt(document.getElementById('sign-scale').value, 10) || 160, dataUrl: signPad.toDataURL('image/png'), aspect: signPad.height / signPad.width }];
       for (const s of list) {
-        const pngBytes = await fetch(s.dataUrl).then(r => r.arrayBuffer());
-        const img = await doc.embedPng(pngBytes);
-        const pIdx = Math.max(0, Math.min(doc.getPageCount() - 1, s.page - 1));
-        const page = doc.getPage(pIdx);
-        const { width, height } = page.getSize();
-        const sigW = s.scale;
-        const sigH = sigW * s.aspect;
-        const x = Math.max(0, Math.min(width - sigW, s.xNorm * width - sigW / 2));
-        const y = Math.max(0, Math.min(height - sigH, (1 - s.yNorm) * height - sigH / 2));
-        page.drawImage(img, { x, y, width: sigW, height: sigH });
+        const img = await doc.embedPng(await fetch(s.dataUrl).then(r => r.arrayBuffer())), page = doc.getPage(Math.max(0, Math.min(doc.getPageCount() - 1, s.page - 1)));
+        const { width, height } = page.getSize(), sigW = s.scale, sigH = sigW * s.aspect;
+        page.drawImage(img, { x: Math.max(0, Math.min(width - sigW, s.xNorm * width - sigW / 2)), y: Math.max(0, Math.min(height - sigH, (1 - s.yNorm) * height - sigH / 2)), width: sigW, height: sigH });
       }
-      downloadBlob(new Blob([await doc.save()], { type: 'application/pdf' }), 'firmato.pdf');
-      document.getElementById('sign-status').textContent = `${list.length} firme applicate con successo!`;
-      showToast('PDF firmato scaricato!', 'success');
+      downloadBlob(new Blob([await doc.save()], { type: 'application/pdf' }), 'firmato.pdf'); showToast('PDF firmato scaricato!', 'success');
     });
 
-    // Init
     renderAll();
   </script>
 </body>
