@@ -28,7 +28,7 @@
     .clip-handle-left { left: 0; border-radius: 4px 0 0 4px; }
     .clip-handle-right { right: 0; border-radius: 0 4px 4px 0; }
     .lane-drop-highlight { outline: 2px solid #2dd4bf; outline-offset: -2px; background: rgba(45,212,191,0.1) !important; }
-    #trim-ruler { display: block; cursor: ew-resize; user-select: none; }
+    #trim-ruler { display: block; cursor: ew-resize; user-select: none; touch-action: none; }
     .tool-tab.active { background: #14b8a6; color: #0b0d12; font-weight: 700; }
   </style>
 </head>
@@ -168,9 +168,15 @@
                   <input id="fade-sec" type="number" min="0" max="5" step="0.2" value="0" class="w-12 px-1 py-0.5 rounded bg-white dark:bg-black/40 border border-slate-300 dark:border-white/10 text-[11px]" />s
                 </label>
                 <span class="w-px h-4 bg-slate-300 dark:bg-white/15"></span>
-                <button id="btn-zoom-out" class="w-6 h-6 rounded hover:bg-slate-200 dark:hover:bg-white/10 font-bold">−</button>
-                <span id="zoom-label" class="font-mono text-[11px] w-10 text-center">100%</span>
-                <button id="btn-zoom-in" class="w-6 h-6 rounded hover:bg-slate-200 dark:hover:bg-white/10 font-bold">+</button>
+                <div class="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400" title="Aggiungi o rimuovi secondi dalla durata della timeline">
+                  <button id="btn-time-sub" class="w-5 h-5 rounded bg-slate-200 dark:bg-white/10 hover:bg-rose-500/20 hover:text-rose-400 font-bold leading-none" title="Rimuovi tempo">−</button>
+                  <input id="time-delta-sec" type="number" min="1" step="5" value="30" class="w-12 px-1 py-0.5 rounded bg-white dark:bg-black/40 border border-slate-300 dark:border-white/10 text-[11px] text-center" />s
+                  <button id="btn-time-add" class="w-5 h-5 rounded bg-slate-200 dark:bg-white/10 hover:bg-teal-500/20 hover:text-teal-400 font-bold leading-none" title="Aggiungi tempo">+</button>
+                </div>
+                <span class="w-px h-4 bg-slate-300 dark:bg-white/15"></span>
+                <button id="btn-zoom-out" class="w-6 h-6 rounded hover:bg-slate-200 dark:hover:bg-white/10 font-bold" title="Riduci zoom">−</button>
+                <span id="zoom-label" class="font-mono text-[11px] w-11 text-center">100%</span>
+                <button id="btn-zoom-in" class="w-6 h-6 rounded hover:bg-slate-200 dark:hover:bg-white/10 font-bold" title="Aumenta zoom">+</button>
               </div>
             </div>
 
@@ -554,7 +560,8 @@
     let playheadTime = 0;
     let zoom = 1;
     const BASE_PX_PER_SEC = 50;
-    let timelineDuration = 30;
+    let timelineDuration = 60;
+    let manualDurationOffset = 0; // Tempo extra aggiunto/rimosso manualmente dall'utente
     let isPlaying = false;
     let isLoop = false;
     let isMasterMuted = false;
@@ -611,8 +618,11 @@
       renderAll();
     }
     function recomputeDuration() {
+      // Calcola solo lo span reale (dalla posizione 0 alla fine della clip più a destra):
+      // le clip sovrapposte vengono contate una volta sola automaticamente.
       const maxEnd = clips.reduce((m, c) => Math.max(m, c.start + c.duration), 0);
-      timelineDuration = Math.max(20, Math.ceil(maxEnd + 5));
+      const base = maxEnd > 0 ? Math.ceil(maxEnd) : 60;
+      timelineDuration = Math.max(10, base + manualDurationOffset);
     }
 
     document.getElementById('btn-add-files').addEventListener('click', () => elFileInput.click());
@@ -753,24 +763,25 @@
     function renderRuler() {
       if (!elRuler || !elTimelineScroll) return;
       const pps = pxPerSec();
-      const totalW = Math.max(elTimelineScroll.clientWidth || 600, Math.ceil(timelineDuration * pps));
+      const scrollW = elTimelineScroll.clientWidth;
+      const viewW = Math.max(300, scrollW || window.innerWidth - 120);
+      const totalW = Math.max(viewW, Math.ceil(timelineDuration * pps));
       elTimelineInner.style.width = totalW + 'px';
 
       // Canvas largo solo quanto l'area visibile: evita il limite di 32767px dei browser su video lunghi
-      const viewW = Math.max(300, elTimelineScroll.clientWidth || 600);
-      const scrollLeft = elTimelineScroll.scrollLeft || 0;
       if (elRuler.width !== viewW) elRuler.width = viewW;
       elRuler.style.width = viewW + 'px';
       elRuler.height = 28;
 
+      const scrollLeft = elTimelineScroll.scrollLeft || 0;
       const ctx = elRuler.getContext('2d');
       const isDark = document.documentElement.classList.contains('dark');
       ctx.clearRect(0, 0, viewW, 28);
       ctx.fillStyle = isDark ? '#181e2a' : '#f1f5f9';
       ctx.fillRect(0, 0, viewW, 28);
 
-      const steps = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
-      const majorStep = steps.find(s => s * pps >= 70) || 600;
+      const steps = [0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800];
+      const majorStep = steps.find(s => s * pps >= 70) || 1800;
       const minorStep = majorStep / 4;
 
       const startTime = Math.max(0, Math.floor((scrollLeft / pps) / minorStep) * minorStep);
@@ -796,15 +807,15 @@
           ctx.fillText(label, x + 3, 2);
         }
       }
-      setPlayhead(playheadTime);
     }
 
     elTimelineScroll.addEventListener('scroll', () => {
-      if (typeof renderRuler === 'function') renderRuler();
+      renderRuler();
     });
-    window.addEventListener('resize', () => {
-      if (typeof renderRuler === 'function') renderRuler();
-    });
+    if (window.ResizeObserver && elTimelineScroll) {
+      new ResizeObserver(() => renderRuler()).observe(elTimelineScroll);
+    }
+    window.addEventListener('resize', () => renderRuler());
 
     let rulerScrubbing = false;
     function scrubFromEvent(e) {
@@ -817,10 +828,14 @@
       rulerScrubbing = true; elRuler.setPointerCapture(e.pointerId); scrubFromEvent(e);
     });
     elRuler.addEventListener('pointermove', e => { if (rulerScrubbing) scrubFromEvent(e); });
-    elRuler.addEventListener('pointerup', () => { rulerScrubbing = false; });
+    elRuler.addEventListener('pointerup', e => {
+      rulerScrubbing = false;
+      try { elRuler.releasePointerCapture(e.pointerId); } catch (_) {}
+    });
+    elRuler.addEventListener('pointercancel', () => { rulerScrubbing = false; });
     elRuler.addEventListener('wheel', e => {
       e.preventDefault();
-      zoom = Math.max(0.05, Math.min(6, zoom + (e.deltaY < 0 ? 0.15 : -0.15)));
+      zoom = Math.max(0.05, Math.min(10, zoom + (e.deltaY < 0 ? 0.15 : -0.15)));
       document.getElementById('zoom-label').textContent = Math.round(zoom * 100) + '%';
       requestAnimationFrame(() => renderAll());
     }, { passive: false });
@@ -1174,12 +1189,29 @@
       audioLanes.push({ id: 'A' + (audioLanes.length + 1), muted: false, solo: false }); renderAll();
     });
     document.getElementById('btn-zoom-in').addEventListener('click', () => {
-      zoom = Math.min(6, zoom + 0.25);
+      zoom = Math.min(10, zoom + 0.25);
       document.getElementById('zoom-label').textContent = Math.round(zoom * 100) + '%'; renderAll();
     });
     document.getElementById('btn-zoom-out').addEventListener('click', () => {
       zoom = Math.max(0.05, zoom - 0.25);
       document.getElementById('zoom-label').textContent = Math.round(zoom * 100) + '%'; renderAll();
+    });
+    document.getElementById('btn-time-add').addEventListener('click', () => {
+      const delta = Math.max(1, parseFloat(document.getElementById('time-delta-sec').value) || 30);
+      manualDurationOffset += delta;
+      recomputeDuration();
+      renderAll();
+    });
+    document.getElementById('btn-time-sub').addEventListener('click', () => {
+      const delta = Math.max(1, parseFloat(document.getElementById('time-delta-sec').value) || 30);
+      manualDurationOffset -= delta;
+      const maxEnd = clips.reduce((m, c) => Math.max(m, c.start + c.duration), 0);
+      const minBase = maxEnd > 0 ? Math.ceil(maxEnd) : 60;
+      if (minBase + manualDurationOffset < Math.max(10, Math.ceil(maxEnd))) {
+        manualDurationOffset = Math.max(10, Math.ceil(maxEnd)) - minBase;
+      }
+      recomputeDuration();
+      renderAll();
     });
     document.getElementById('btn-toggle-overlay').addEventListener('click', () => {
       document.getElementById('overlay-panel').classList.toggle('hidden');
@@ -1189,7 +1221,7 @@
     document.getElementById('overlay-color').addEventListener('input', () => syncPreview(playheadTime));
     document.getElementById('btn-clear-project').addEventListener('click', () => {
       if (!clips.length && !mediaAssets.length) return;
-      pushHistory(); clips = []; mediaAssets = []; selectedClipId = null; selectedAssetId = null; playheadTime = 0;
+      pushHistory(); clips = []; mediaAssets = []; selectedClipId = null; selectedAssetId = null; playheadTime = 0; manualDurationOffset = 0; timelineDuration = 60;
       recomputeDuration(); renderAll();
     });
 
