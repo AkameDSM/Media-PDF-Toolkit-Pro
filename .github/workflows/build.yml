@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  test-and-build:
     runs-on: windows-latest
     steps:
       - name: Checkout repository
@@ -23,6 +23,14 @@ jobs:
 
       - name: Install dependencies
         run: npm install
+
+      - name: Install Playwright & Chromium
+        run: |
+          npm install --no-save @playwright/test
+          npx playwright install chromium
+
+      - name: Run Automated Smoke Tests
+        run: npx playwright test test-app.spec.js
 
       - name: Build portable EXE
         run: npx electron-builder --win --publish never
